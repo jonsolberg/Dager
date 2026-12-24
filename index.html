@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<!--
+  Dager — a living picture. Copyright (C) 2026 Jon Solberg
+  Free software under the GNU General Public License v3 or later.
+  https://github.com/jonsolberg/dager
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dager living wallpaper</title>
+<meta name="claude:search" content="A living landscape that fills the screen: a red cottage by a lake under the real sun, moon and weather. It listens to music through the microphone, a file or a built-in tune, and the water, lights and colours answer. A generative wallpaper and ambient, calm music visualiser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--ink:#f4f1e8;--panel:rgba(14,20,30,.86)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#0b1220;color:var(--ink);font:16px/1.45 "Alegreya Sans","Segoe UI",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ui{transition:opacity .8s}
+.idle .ui{opacity:0;pointer-events:none}
+.idle{cursor:none}
+header{position:fixed;left:max(20px,3vw);top:max(16px,3vh);text-shadow:0 1px 8px rgba(0,0,0,.55)}
+h1{font-size:clamp(30px,4vw,44px);line-height:1;margin:0;font-weight:500}
+header p{margin:6px 0 0;font-size:16px}
+nav{position:fixed;left:0;right:0;bottom:max(14px,2.5vh);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:4px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:#26374a}
+button.on{background:#a8322a}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+#set{position:fixed;right:max(12px,2vw);bottom:78px;width:min(350px,calc(100vw - 24px));max-height:calc(100% - 100px);overflow:auto;background:var(--panel);padding:16px 18px 18px;border-radius:4px}
+#set[hidden]{display:none}
+label{display:block;margin:12px 0 4px}
+label:first-child{margin-top:0}
+input,select{font:inherit;width:100%;min-height:44px;color:var(--ink);background:#1d2a3a;border:0;border-radius:3px;padding:0 10px}
+input[type=range]{padding:0;background:none;accent-color:#ffd98a}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#set p{font-size:14px;margin:12px 0 0;color:#c9d2da}
+#set a{color:#ffd98a}
+#msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--panel);padding:10px 16px;border-radius:4px;max-width:calc(100vw - 32px);opacity:0;transition:opacity .5s;pointer-events:none}
+#msg.show{opacity:1}
+@media(max-width:700px){nav{gap:6px}button{padding:0 12px}.open nav button:not(#more){display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A red cottage by a lake, lit by the real sun and moon"></canvas>
+<header class="ui"><h1>Dager</h1><p id="now"></p></header>
+<nav class="ui">
+  <button id="mic">Microphone</button>
+  <button id="pc">Computer sound</button>
+  <button id="file">Music file</button>
+  <button id="tune">Built-in tune</button>
+  <button id="day">Watch a day</button>
+  <button id="full">Full screen</button>
+  <button id="more" aria-expanded="false">Settings</button>
+</nav>
+<section id="set" class="ui" hidden>
+  <label for="hour">Time of day</label>
+  <input id="hour" type="range" min="0" max="1439" step="1">
+  <div class="two">
+    <div><label for="date">Date</label><input id="date" type="date"></div>
+    <div><label for="wx">Weather</label><select id="wx">
+      <option value="auto">Real weather</option><option value="clear">Clear</option><option value="cloud">Cloudy</option>
+      <option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option></select></div>
+  </div>
+  <div class="two">
+    <div><label for="lat">Latitude</label><input id="lat" type="number" min="-66" max="70" step="0.1"></div>
+    <div><label for="lon">Longitude</label><input id="lon" type="number" min="-180" max="180" step="0.1"></div>
+  </div>
+  <label for="sens">How strongly it answers sound</label>
+  <input id="sens" type="range" min="0" max="2" step="0.05">
+  <button id="live" style="width:100%;margin-top:14px;background:#26374a">Back to now</button>
+  <p id="wxinfo"></p>
+  <p>Sound is only measured, never recorded or sent. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+</section>
+<input id="pick" type="file" accept="audio/*" hidden>
+<div id="msg" role="status"></div>
+<script>
+{
+'use strict';
+const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
+const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+// ---------------------------------------------------------------- settings, and what the picture remembers
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('dager-' + k)); localStorage.setItem('dager-' + k, JSON.stringify(v)); } catch (e) { return null; } };
+const cfg = Object.assign({ lat: 57.7, lon: 12, sens: 1, wx: 'auto' }, store('cfg'));
+for (const k of ['lat', 'lon', 'sens']) if (Q.has(k) && isFinite(+Q.get(k))) cfg[k] = +Q.get(k);
+if (Q.has('weather')) cfg.wx = Q.get('weather');
+const mem = Object.assign({ stars: 0, bend: 0, t: Date.now() }, store('mem'));
+{ const days = Math.max(0, (Date.now() - mem.t) / 864e5); mem.stars *= Math.pow(.97, days); mem.bend *= Math.pow(.9, days); mem.t = Date.now(); }
+const saveCfg = () => store('cfg', cfg);
+
+// ---------------------------------------------------------------- time: now, a chosen moment, or a whole day in a minute
+let shift = 0, dayRun = null;
+const when = () => dayRun ? new Date(dayRun.from + (performance.now() - dayRun.t0) / 60000 * 864e5) : new Date(Date.now() + shift);
+
+// ---------------------------------------------------------------- sun and moon (low-precision almanac formulas)
+function horizontal(ra, dec, d) {
+  const th = (280.16 + 360.9856235 * d) * RAD + cfg.lon * RAD, H = th - ra, p = cfg.lat * RAD;
+  return { az: 180 + Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(p) - Math.tan(dec) * Math.cos(p)) / RAD,
+    alt: Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(H)) / RAD };
+}
+function sky(date) {
+  const d = date / 864e5 + 2440587.5 - 2451545, e = 23.4397 * RAD;
+  const eq = (l, b) => ({ ra: Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l)), dec: Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l)) });
+  const M = (357.5291 + .98560028 * d) * RAD, sl = M + (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + 102.9372 + 180) * RAD;
+  const s = eq(sl, 0), L = 218.316 + 13.176396 * d, m = (134.963 + 13.064993 * d) * RAD, F = (93.272 + 13.22935 * d) * RAD;
+  const ml = (L + 6.289 * Math.sin(m)) * RAD, mb = 5.128 * Math.sin(F) * RAD, mo = eq(ml, mb);
+  const age = (((ml - sl) / TAU) % 1 + 1) % 1; // 0 new, .5 full
+  return { sun: horizontal(s.ra, s.dec, d), moon: horizontal(mo.ra, mo.dec, d), age, lit: (1 - Math.cos(age * TAU)) / 2 };
+}
+
+// ---------------------------------------------------------------- weather
+const real = { ok: false, cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, temp: null, ground: 0 };
+const wx = { cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, ground: 0 };
+let wxFirst = true;
+async function getWeather() {
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${cfg.lat}&longitude=${cfg.lon}&current=temperature_2m,cloud_cover,rain,showers,snowfall,weather_code,wind_speed_10m,snow_depth&wind_speed_unit=ms`);
+    if (!r.ok) throw 0;
+    const c = (await r.json()).current;
+    Object.assign(real, { ok: true, cloud: c.cloud_cover / 100, rain: clamp(((c.rain || 0) + (c.showers || 0)) / .8), snow: clamp((c.snowfall || 0) / .3),
+      fog: c.weather_code === 45 || c.weather_code === 48 ? 1 : 0, wind: c.wind_speed_10m, temp: c.temperature_2m, ground: clamp((c.snow_depth || 0) / .04) });
+    if (c.weather_code >= 51 && c.weather_code <= 67 || c.weather_code >= 80 && c.weather_code <= 82) real.rain = Math.max(real.rain, .3);
+    if (c.weather_code >= 71 && c.weather_code <= 77 || c.weather_code === 85 || c.weather_code === 86) real.snow = Math.max(real.snow, .4);
+  } catch (e) { real.ok = false; }
+  info();
+}
+const PRE = { clear: { cloud: .08, wind: 2 }, cloud: { cloud: .85, wind: 4 }, rain: { cloud: .95, rain: .8, wind: 6 }, snow: { cloud: .8, snow: .8, wind: 2, ground: 1 }, fog: { cloud: .5, fog: 1, wind: .6 } };
+const target = () => PRE[cfg.wx] ? Object.assign({ cloud: .2, rain: 0, snow: 0, fog: 0, wind: 2, ground: 0 }, PRE[cfg.wx]) : real;
+
+// ---------------------------------------------------------------- sound
+const snd = { bass: 0, mid: 0, high: 0, level: 0, hue: 210, sat: 0, on: null };
+let AC, an, src, stopSrc, bins, wave, gain = { bass: .1, mid: .1, high: .1 };
+function audio() {
+  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); an = AC.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = .55; bins = new Float32Array(an.frequencyBinCount); }
+  AC.resume(); return AC;
+}
+function off() { if (stopSrc) stopSrc(); stopSrc = null; if (src) try { src.disconnect(); } catch (e) {} src = null; snd.on = null; marks(); }
+function listen(node, name, stop) { off(); src = node; node.connect(an); snd.on = name; stopSrc = stop; gain = { bass: .1, mid: .1, high: .1 }; marks(); }
+const marks = () => ['mic', 'pc', 'file', 'tune'].forEach(k => $(k).classList.toggle('on', snd.on === k));
+const endStream = s => () => s.getTracks().forEach(t => t.stop());
+async function useMic() {
+  audio();
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    listen(AC.createMediaStreamSource(s), 'mic', endStream(s)); say('Listening. Play something.');
+  } catch (e) { say(e.name === 'NotFoundError' ? 'No microphone found.' : 'The microphone isn’t available here. If you just allowed it, tap again.'); }
+}
+async function usePc() {
+  audio();
+  try {
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (!s.getAudioTracks().length) { endStream(s)(); say('No sound was shared. Tick “Also share audio” in the box.'); return; }
+    s.getAudioTracks()[0].onended = off;
+    listen(AC.createMediaStreamSource(s), 'pc', endStream(s));
+  } catch (e) { if (e.name !== 'NotAllowedError' || self !== top) say('Computer sound isn’t available here. Use the microphone or a file.'); }
+}
+function useFile(f) {
+  audio();
+  const a = new Audio(), u = URL.createObjectURL(f); a.src = u; a.loop = true;
+  const n = AC.createMediaElementSource(a); n.connect(AC.destination);
+  listen(n, 'file', () => { a.pause(); URL.revokeObjectURL(u); });
+  a.play().catch(() => { off(); say('That file couldn’t be played.'); });
+}
+function useTune() { // slow chords, a low pulse and high bells, so there is something to answer
+  audio();
+  const out = AC.createGain(), dl = AC.createDelay(2), fb = AC.createGain(); out.gain.value = .5; dl.delayTime.value = .62; fb.gain.value = .42;
+  out.connect(dl); dl.connect(fb); fb.connect(dl); const sum = AC.createGain(); out.connect(sum); dl.connect(sum); sum.connect(AC.destination);
+  const chords = [[45, 60, 64, 67], [41, 57, 60, 64], [48, 55, 64, 71], [43, 59, 62, 69]], hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  let bar = 0, next = AC.currentTime + .1;
+  const note = (m, t, len, v, type) => { const o = AC.createOscillator(), a = AC.createGain(); o.type = type; o.frequency.value = hz(m); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + Math.min(.6, len / 5)); a.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(a); a.connect(out); o.start(t); o.stop(t + len + .05); };
+  const bell = (m, t) => { const o = AC.createOscillator(), a = AC.createGain(); o.frequency.value = hz(m); a.gain.setValueAtTime(.09, t); a.gain.exponentialRampToValueAtTime(.0005, t + 1.6); o.connect(a); a.connect(out); o.start(t); o.stop(t + 1.7); };
+  const plan = () => { while (next < AC.currentTime + 1.5) { const c = chords[bar++ % 4]; c.slice(1).forEach(m => note(m, next, 5.2, .07, 'triangle')); [0, 1.25, 2.5, 3.75].forEach(x => note(c[0], next + x, 1.1, .3, 'sine')); for (let i = 0; i < 6; i++) if (Math.random() < .7) bell(c[1 + i % 3] + 24 + (Math.random() < .3 ? 12 : 0), next + i * .83 + .1); next += 5; } };
+  plan(); const id = setInterval(plan, 400);
+  listen(sum, 'tune', () => { clearInterval(id); sum.gain.setTargetAtTime(0, AC.currentTime, .2); });
+}
+function hear(dt) {
+  let b = 0, m = 0, h = 0;
+  if (snd.on && an) {
+    an.getFloatFrequencyData(bins);
+    const hz = AC.sampleRate / an.fftSize, amp = i => Math.pow(10, Math.max(-110, bins[i]) / 20);
+    const band = (lo, hi) => { let s = 0; for (let i = Math.max(1, lo / hz | 0); i < hi / hz && i < bins.length; i++) { const a = amp(i); s += a * a; } return Math.sqrt(s); };
+    const lift = (k, v, floor) => { gain[k] = Math.max(floor, v, gain[k] * Math.pow(.93, dt)); return clamp(v / gain[k]); };
+    b = lift('bass', band(30, 180), .006); m = lift('mid', band(250, 2000), .004); h = lift('high', band(2500, 9000), .0008);
+    // the harmony: which of the twelve notes carry the energy, as a direction round the circle of fifths
+    let x = 0, y = 0, tot = 0;
+    for (let i = 110 / hz | 0; i < 1500 / hz; i++) { const a = amp(i), pc = 12 * Math.log2(i * hz / 440), th = (((pc * 7) % 12 + 12) % 12) / 12 * TAU, w = a * a; x += Math.cos(th) * w; y += Math.sin(th) * w; tot += w; }
+    if (tot > 1e-7) { const want = Math.atan2(y, x) / RAD, dh = ((want - snd.hue + 540) % 360) - 180; snd.hue = (snd.hue + dh * Math.min(1, dt * .5) + 360) % 360; }
+  }
+  const s = cfg.sens * (calm ? .3 : 1), ease = (k, v, up, dn) => { snd[k] += (v * s - snd[k]) * Math.min(1, dt * (v * s > snd[k] ? up : dn)); };
+  ease('bass', b, 9, 1.8); ease('mid', m, 5, 1.2); ease('high', h, 14, 3); ease('level', (b + m + h) / 3, 2, .35);
+  snd.sat += ((snd.on ? clamp(snd.level * 1.5) : 0) - snd.sat) * Math.min(1, dt * .5);
+  mem.stars = Math.min(260, mem.stars + snd.level * dt * .06);
+}
+
+// ---------------------------------------------------------------- colour: the sky for each height of the sun
+const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), rgb = (c, a = 1) => `rgba(${c.map(v => v | 0).join()},${a})`;
+const blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
+const hsl = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; };
+//        alt   top        middle     horizon    far hills  near land
+const KEYS = [[-18, '#050a18', '#0a1530', '#14233f', '#101b30', '#04080f'], [-9, '#0b1a3a', '#1c335f', '#3d4f78', '#223353', '#070d18'], [-4, '#1c3464', '#5a5f92', '#d98a6e', '#4a4f78', '#0e1624'],
+  [0, '#3a5c92', '#a98fa8', '#ffb067', '#75708f', '#1b2430'], [5, '#4d84bd', '#a9bccb', '#ffdba0', '#8397ab', '#28382f'], [16, '#3f86c8', '#8fc0de', '#dcebea', '#86a5b5', '#2f4a38'], [55, '#2f78c2', '#7fb8e2', '#d3e8f0', '#7da1b4', '#365a3c']]
+  .map(k => [k[0], ...k.slice(1).map(hex)]);
+function palette(alt, moon = 0) {
+  let i = 0; while (i < KEYS.length - 2 && alt > KEYS[i + 1][0]) i++;
+  const a = KEYS[i], b = KEYS[i + 1], t = clamp((alt - a[0]) / (b[0] - a[0])), day = smooth(-9, 8, alt);
+  const p = [1, 2, 3, 4, 5].map(k => blend(a[k], b[k], t)), grey = mix(16, 172, day), gc = [grey * .93, grey, grey * 1.07], c = wx.cloud * .82;
+  if (moon > 0) { p[0] = blend(p[0], [30, 48, 88], moon * .55); p[1] = blend(p[1], [44, 66, 108], moon * .55); p[2] = blend(p[2], [74, 98, 140], moon * .55); p[3] = blend(p[3], [44, 62, 94], moon * .6); p[4] = blend(p[4], [15, 25, 40], moon * .7); }
+  const tint = hsl(snd.hue, .62, mix(.3, .66, day)), q = snd.sat * .34;
+  return { top: blend(blend(p[0], gc.map(v => v * .8), c), tint, q * .5), mid: blend(blend(p[1], gc, c), tint, q), hor: blend(blend(p[2], gc.map(v => v * 1.08), c * .85), tint, q * .8),
+    far: blend(blend(p[3], gc.map(v => v * .8), c * .6), tint, q * .5), near: blend(p[4], gc.map(v => v * .3), c * .3), day };
+}
+
+// ---------------------------------------------------------------- the scene
+let W, H, D, hz, U; const sc = document.createElement('canvas'), sg = sc.getContext('2d'), land = document.createElement('canvas'), lg = land.getContext('2d'), front = document.createElement('canvas'), fg = front.getContext('2d');
+let dirty = true, landT = -1e9;
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const R0 = rng(7), STARS = Array.from({ length: 620 }, () => [R0(), Math.pow(R0(), 1.3), R0(), R0() * TAU]);
+const CLOUDS = Array.from({ length: 11 }, () => ({ x: R0() * 1.6, y: .1 + R0() * .55, s: .55 + R0() * .9, v: .5 + R0() * .8 }));
+const DROPS = Array.from({ length: 420 }, () => [R0(), R0(), .6 + R0() * .8, R0() * TAU]), FLIES = Array.from({ length: 70 }, () => [R0(), R0(), R0() * TAU, .3 + R0()]);
+const GLINT = Array.from({ length: 170 }, () => [R0(), Math.pow(R0(), 1.5), R0() * TAU]), REEDS = Array.from({ length: 90 }, () => [R0(), .4 + R0() * .6, R0() * TAU]);
+function size() {
+  const dpr = Math.min(1.5, devicePixelRatio || 1); W = Math.max(320, innerWidth * dpr | 0); H = Math.max(240, innerHeight * dpr | 0); D = dpr;
+  cv.width = W; cv.height = H; hz = H * (W > H ? .66 : .62) | 0; U = Math.min(W * .62, H) / 100;
+  for (const c of [sc, land]) { c.width = W; c.height = hz; } front.width = W; front.height = H; dirty = true;
+}
+const ridge = (x, s, r) => Math.sin(x * 2.1 * r + s) * .5 + Math.sin(x * 4.7 * r + s * 2.3) * .27 + Math.sin(x * 11 * r + s * 4.1) * .11 + Math.sin(x * 27 * r + s) * .04;
+function spruce(c, x, y, h, col, snow, rnd, lean = 0) {
+  const w = h * (.17 + rnd() * .05), n = 9; const X = t => x + lean * h * t * t;
+  c.fillStyle = col; c.beginPath(); c.moveTo(X(1), y - h);
+  for (let i = 1; i <= n; i++) { const t = i / n, ww = w * t * (.85 + rnd() * .3), yy = y - h + h * .94 * t; c.lineTo(X(1 - t) + ww, yy + h * .02); c.lineTo(X(1 - t) + ww * .5, yy - h * .008); }
+  for (let i = n; i >= 1; i--) { const t = i / n, ww = w * t * (.85 + rnd() * .3), yy = y - h + h * .94 * t; c.lineTo(X(1 - t) - ww * .5, yy - h * .008); c.lineTo(X(1 - t) - ww, yy + h * .02); }
+  c.closePath(); c.fill(); c.fillRect(x - h * .012, y - h * .1, h * .024, h * .1);
+  if (snow) { c.fillStyle = snow; for (let i = 1; i < n; i++) { const t = i / n, ww = w * t * .8, yy = y - h + h * .94 * t; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(X(1 - t), yy - h * .05); c.lineTo(X(1 - t) + s * ww, yy + h * .012); c.quadraticCurveTo(X(1 - t) + s * ww * .5, yy - h * .012, X(1 - t), yy - h * .015); c.fill(); } } }
+}
+function season(d) { const m = d.getMonth() + d.getDate() / 31; return cfg.lat < 0 ? (m + 6) % 12 : m; }
+function leaf(m) { return m < 3.9 || m > 10.3 ? null : m < 5 ? [148, 186, 84] : m < 8.4 ? [74, 122, 62] : m < 9.2 ? blend([74, 122, 62], [222, 168, 52], (m - 8.4) / .8) : [214, 140, 44]; }
+function drawLand(P, d, alt) {
+  const c = lg, m = season(d), rnd = rng(21), snow = wx.ground, white = blend([26, 36, 60], [236, 242, 248], P.day), day = P.day; c.clearRect(0, 0, W, hz);
+  for (let L = 0; L < 4; L++) { // hills, far to near
+    const t = L / 3, col = blend(P.far, blend(P.near, [40, 78, 50], .3 * day), t * .78), base = hz - (30 - L * 8.2) * U * .72, amp = (8.5 - L * 1.7) * U;
+    c.beginPath(); c.moveTo(0, hz); for (let x = 0; x <= W + 6; x += 5) c.lineTo(x, base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp); c.lineTo(W, hz); c.closePath();
+    const gr = c.createLinearGradient(0, base - amp, 0, hz); gr.addColorStop(0, rgb(blend(col, white, snow * .55))); gr.addColorStop(1, rgb(blend(blend(col, P.hor, .42 - t * .28), white, snow * .3))); c.fillStyle = gr; c.fill();
+    if (L > 0) { const n = W / (U * (2.6 - L * .4)) | 0; for (let i = 0; i < n; i++) { const x = (i + rnd()) / n * W, y = base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp, h = (1.8 + rnd() * 2.2) * U * (.55 + L * .42); spruce(c, x, y + h * .15, h, rgb(blend(col, P.near, .35)), snow > .3 && L > 1 ? rgb(white, .5) : null, rnd); } }
+  }
+  // the headland with the cottage
+  const cx = W * (W > H ? .33 : .36), dark = blend(P.near, [34, 58, 34], .4 * day), grass = blend(blend(dark, leaf(m) || [112, 104, 70], .5 * day), white, snow * .85);
+  const top = x => hz - 5.2 * U * Math.exp(-Math.pow((x - cx) / (25 * U), 4)) * (1 + .1 * Math.sin(x / U * .3));
+  for (let i = 0; i < 17; i++) { const x = cx + (-22 + 44 * (i / 16)) * U + rnd() * 2 * U, h = (13 + rnd() * 12) * U; if (Math.abs(x - cx + 1 * U) < 5 * U && i % 2) continue; spruce(c, x, top(x) + U, h, rgb(blend(dark, P.near, .55)), snow > .3 ? rgb(white, .8) : null, rnd, mem.bend * .06); }
+  c.beginPath(); c.moveTo(cx - 36 * U, hz); for (let x = cx - 36 * U; x <= cx + 36 * U; x += 3) c.lineTo(x, top(x)); c.lineTo(cx + 36 * U, hz); c.closePath();
+  const gg = c.createLinearGradient(0, hz - 5 * U, 0, hz); gg.addColorStop(0, rgb(grass)); gg.addColorStop(1, rgb(blend(grass, P.near, .75))); c.fillStyle = gg; c.fill();
+  // cottage: falu red, white corners
+  const light = mix(.17 + P.near[2] / 255 * .5, 1, day) * (1 - wx.cloud * .22), sh = (r, k = 1) => rgb(r.map(v => v * light * k)), u = U, x0 = cx - 6.5 * u, y0 = hz - 4.6 * u, w = 13 * u, h = 5.6 * u;
+  const hr = d.getHours() + d.getMinutes() / 60, lit = alt < 1.5 && (hr >= 15 && hr < 23.4 || hr >= 5.8 && hr < 10), glass = lit ? '#ffcf73' : rgb(blend(P.mid, [20, 26, 34], .5));
+  c.fillStyle = sh([158, 44, 34]); c.fillRect(x0, y0 - h, w, h); c.fillStyle = sh([120, 32, 26]); for (let i = 1; i < 18; i++) c.fillRect(x0 + w * i / 18, y0 - h, Math.max(1, u * .06), h);
+  c.fillStyle = sh([92, 90, 88]); c.fillRect(x0 - .2 * u, y0 - .3 * u, w + .4 * u, .9 * u);
+  c.fillStyle = sh([112, 58, 44]); c.fillRect(x0 + w * .62, y0 - h - 5.3 * u, 1.3 * u, 3.5 * u);
+  c.fillStyle = snow > .3 ? rgb(blend(white, [30, 40, 70], .12)) : sh([62, 56, 58]); c.beginPath(); c.moveTo(x0 - .9 * u, y0 - h + .3 * u); c.lineTo(x0 + 1.5 * u, y0 - h - 3.9 * u); c.lineTo(x0 + w - 1.5 * u, y0 - h - 3.9 * u); c.lineTo(x0 + w + .9 * u, y0 - h + .3 * u); c.closePath(); c.fill();
+  c.fillStyle = sh([238, 236, 226]); for (const x of [x0, x0 + w - .5 * u]) c.fillRect(x, y0 - h + .3 * u, .5 * u, h - .3 * u);
+  for (const x of [.13, .68]) { const wx0 = x0 + w * x, ww = 2.5 * u, wh = 2.6 * u, wy = y0 - h + 1.3 * u; c.fillStyle = sh([238, 236, 226]); c.fillRect(wx0 - .28 * u, wy - .28 * u, ww + .56 * u, wh + .56 * u); c.fillStyle = glass; c.fillRect(wx0, wy, ww, wh); c.fillStyle = sh([238, 236, 226]); c.fillRect(wx0 + ww / 2 - .1 * u, wy, .2 * u, wh); c.fillRect(wx0, wy + wh * .42, ww, .2 * u); }
+  c.fillStyle = sh([238, 236, 226]); c.fillRect(x0 + w * .42, y0 - 4.2 * u, 2.1 * u, 4.2 * u); c.fillStyle = sh([44, 74, 66]); c.fillRect(x0 + w * .42 + .25 * u, y0 - 3.95 * u, 1.6 * u, 3.95 * u);
+  if (lit) { c.globalCompositeOperation = 'lighter'; for (const x of [.23, .78]) { const q = c.createRadialGradient(x0 + w * x, y0 - 3 * u, 0, x0 + w * x, y0 - 3 * u, 9 * u); q.addColorStop(0, 'rgba(255,170,70,.34)'); q.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = q; c.fillRect(x0 - 10 * u, y0 - 13 * u, w + 20 * u, 18 * u); } c.globalCompositeOperation = 'source-over'; }
+  // jetty
+  c.fillStyle = sh([104, 88, 72]); c.fillRect(cx + 13 * u, hz - 1.5 * u, 15 * u, .55 * u); for (let i = 0; i < 4; i++) c.fillRect(cx + (17 + i * 3.4) * u, hz - 1.2 * u, .4 * u, 1.2 * u);
+  scene = { chim: [x0 + w * .62 + .65 * u, y0 - h - 5.3 * u], lit };
+  drawFront(P, m, white, snow);
+}
+let scene = { chim: [0, 0], lit: false };
+function drawFront(P, m, white, snow) { // near shore, a birch, and a tall spruce
+  const c = fg, rnd = rng(55), near = P.near.map(v => v * .55), day = P.day, u = U; c.clearRect(0, 0, W, H);
+  const bx = W - 13 * u, by = H - 11 * u, hgt = Math.min(72 * u, H * .74), bend = -3 * u - mem.bend * 5 * u, lf = leaf(m), bark = blend(near, [226, 222, 210], mix(.22, .85, day));
+  const pt = t => [bx + bend * t * t + Math.sin(t * 5) * .5 * u, by - hgt * t]; c.lineCap = 'round';
+  for (let i = 0; i < 40; i++) { const a = pt(i / 40), b = pt((i + 1.2) / 40); c.strokeStyle = rgb(bark); c.lineWidth = mix(2.3, .3, i / 40) * u; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); if (rnd() < .7) { c.strokeStyle = rgb(near); c.lineWidth = .28 * u; const q = mix(.9, .1, i / 40) * u; c.beginPath(); c.moveTo(a[0] - q * rnd(), a[1]); c.lineTo(a[0] + q * rnd(), a[1] + .1 * u); c.stroke(); } }
+  for (let i = 0; i < 34; i++) {
+    const t = .26 + .72 * clamp((i + rnd() * 1.6 - .8) / 34), p = pt(t), s = rnd() < .5 ? 1 : -1, len = Math.sin(clamp(1.13 - t) * 2.1) * 17 * u * (.35 + rnd() * .85), ex = p[0] + s * len * (.45 + rnd() * .45), ey = p[1] - len * (.3 + rnd() * .5), fall = len * (.4 + rnd() * .8);
+    c.strokeStyle = rgb(blend(near, bark, .15)); c.lineWidth = .32 * u * (1.4 - t); c.beginPath(); c.moveTo(...p); c.quadraticCurveTo(p[0] + s * len * .5, ey - len * .1, ex, ey + fall * .3); c.stroke();
+    for (let k = 0; k < 7; k++) { const q = .3 + .7 * k / 7, tx = mix(p[0], ex, q), ty = mix(p[1], ey + fall * .3, q * q) - len * .1 * (1 - q), dl = fall * (.4 + rnd() * .7); c.lineWidth = .1 * u; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + s * u * .7, ty + dl * .5, tx + s * u * .4, ty + dl); c.stroke();
+      if (lf) for (let z = 0; z < 9; z++) { const v = .6 + rnd() * .55; c.fillStyle = rgb(blend(near, lf.map(q => q * v), mix(.18, .95, day)), .9); c.beginPath(); c.ellipse(tx + s * u * .4 * rnd() + (rnd() - .5) * u * 2, ty + dl * z / 8, .36 * u, .24 * u, rnd() * 3, 0, TAU); c.fill(); }
+      else if (snow > .3 && k < 4) { c.fillStyle = rgb(white, .6); c.fillRect(tx - .3 * u, ty - .2 * u, .6 * u, .2 * u); } }
+  }
+  c.beginPath(); c.moveTo(W, H); c.lineTo(W, H - 17 * u); c.bezierCurveTo(W - 14 * u, H - 15 * u, W - 26 * u, H - 7 * u, W - 48 * u, H); c.closePath(); c.fillStyle = rgb(blend(near, white, snow * .7)); c.fill();
+}
+let cloudT = 0;
+function paintClouds(P, lowlight) {
+  const body = blend(P.mid, [252, 252, 254], .62 * P.day * (1 - wx.cloud * .5)), under = blend(blend(body, P.top, .3), blend([255, 138, 92], P.hor, .3), lowlight * .8);
+  CLOUDS.forEach((k, n) => {
+    const v = k.c || (k.c = document.createElement('canvas')), rnd = rng(300 + n); v.width = 384; v.height = 108; const c = v.getContext('2d');
+    for (let i = 0; i < 46; i++) { const u = rnd() * 2 - 1, e = 1 - u * u, x = 192 + u * 150, y = 72 - rnd() * 40 * e, r = 10 + rnd() * 26 * e; c.save(); c.translate(x, y); c.scale(1.9, 1); const q = c.createRadialGradient(0, 0, 0, 0, 0, r), col = blend(body, under, clamp((y - 38) / 34)); q.addColorStop(0, rgb(col, .34)); q.addColorStop(.6, rgb(col, .17)); q.addColorStop(1, rgb(col, 0)); c.fillStyle = q; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); }
+  });
+}
+function drawSky(P, S, d, T) {
+  const c = sg, gr = c.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, rgb(P.top)); gr.addColorStop(.58, rgb(P.mid)); gr.addColorStop(1, rgb(P.hor)); c.fillStyle = gr; c.fillRect(0, 0, W, hz);
+  const at = o => [W * (.5 + (o.az - 180) / 190), hz * .84 - o.alt / 62 * hz * .84], [sx, sy] = at(S.sun), [mx, my] = at(S.moon);
+  const night = smooth(-5, -13, S.sun.alt) * (1 - wx.cloud * .93);
+  if (night > .01) { const n = Math.min(STARS.length, 330 + mem.stars | 0), rot = (d / 864e5 % 1) * .7; for (let i = 0; i < n; i++) { const s = STARS[i], tw = .55 + .3 * Math.sin(T * .9 * (1 + s[2]) + s[3]) + snd.high * (i % 3 ? .5 : 1.5), r = (.45 + s[2] * s[2] * 1.15) * D * (1 + snd.high * (i % 5 ? 0 : .9)); c.fillStyle = `rgba(${i % 7 ? '225,234,255' : '255,220,180'},${clamp(tw * night * (1 - s[1] * .75))})`; c.beginPath(); c.arc(((s[0] + rot) % 1) * W, s[1] * hz * .86, r, 0, TAU); c.fill(); } }
+  const glow = (x, y, r, col, a) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rgb(col, a)); q.addColorStop(.35, rgb(col, a * .35)); q.addColorStop(1, rgb(col, 0)); c.fillStyle = q; c.fillRect(0, 0, W, hz); };
+  const low = 1 - smooth(4, 28, S.sun.alt), sol = blend([255, 246, 218], [255, 150, 78], low), up = smooth(-10, 0, S.sun.alt) * (1 - wx.cloud * .75);
+  if (up > .01) { glow(sx, Math.min(sy, hz * .95), hz * (.7 + snd.level * .2), sol, .55 * up); if (S.sun.alt > -1.5) { c.fillStyle = rgb(blend(sol, [255, 255, 240], .45), clamp(1.1 - wx.cloud)); c.beginPath(); c.arc(sx, sy, 2.5 * U, 0, TAU); c.fill(); } }
+  if (S.moon.alt > -2) { // the phase, lit from the sun's side
+    const r = 2.3 * U, vis = clamp(1.15 - wx.cloud) * mix(1, .35, P.day); if (S.lit > .1) glow(mx, my, r * 9, [190, 208, 240], .3 * S.lit * vis * (1 - P.day));
+    c.save(); c.translate(mx, my); c.rotate((S.age < .5 ? -.35 : .35)); if (S.age > .5) c.scale(-1, 1); c.fillStyle = rgb([244, 240, 224], vis); c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); const k = Math.cos(S.age * TAU); c.ellipse(0, 0, r * Math.abs(k), r, 0, Math.PI / 2, -Math.PI / 2, k > 0); c.fill(); c.restore();
+  }
+  // clouds, lit from below when the sun is low
+  const lowlight = smooth(-6, 1, S.sun.alt) * low * (1 - wx.cloud * .7);
+  if (!cloudT || cloudT !== landT) { cloudT = landT; paintClouds(P, lowlight); }
+  CLOUDS.forEach((k, i) => { const a = clamp(wx.cloud * 1.5 * CLOUDS.length - i); if (a <= 0) return; const s = k.s * 26 * U, x = ((k.x + T * k.v * wx.wind * .00022) % 1.6 - .3) * W; c.globalAlpha = a * .9; c.drawImage(k.c, x - s * 1.6, k.y * hz * .8 - s * .55, s * 3.2, s * .9); });
+  c.globalAlpha = 1;
+  // northern lights: on dark nights, in the colour of the harmony, only while there is music
+  const au = night * snd.sat;
+  if (au > .02) { c.globalCompositeOperation = 'lighter'; const n = 90, sw = W / n; for (let b = 0; b < 2; b++) for (let i = 0; i <= n; i++) { const u = i / n, f = .5 + .5 * Math.sin(u * 9 + T * .23 + b * 2) * Math.sin(u * 23 - T * .4 + b), y = hz * (.5 - b * .13 + .1 * Math.sin(u * 5 + T * .13 + b * 3) + .035 * Math.sin(u * 13 - T * .3)), h = hz * (.16 + .26 * f * (.4 + snd.mid * .8)), col = hsl((snd.hue * .35 + 100 + b * 34 + u * 26) % 360, .8, .55); const q = c.createLinearGradient(0, y - h, 0, y + h * .14); q.addColorStop(0, rgb(col, 0)); q.addColorStop(.8, rgb(col, clamp(au * (.22 + f * .75)))); q.addColorStop(1, rgb(col, 0)); c.fillStyle = q; const xa = Math.round(i * sw); c.fillRect(xa, y - h, Math.round((i + 1) * sw) - xa, h * 1.14); } c.globalCompositeOperation = 'source-over'; }
+  return [sx, sy, mx, my];
+}
+
+// ---------------------------------------------------------------- birds: a few by day, and any that something else calls out
+const birds = [];
+function bird(name, n = 1) { const dir = Math.random() < .5 ? 1 : -1, y = .2 + Math.random() * .3, v = .035 + Math.random() * .02; for (let i = 0; i < Math.min(15, n); i++) birds.push({ x: (dir > 0 ? -.05 : 1.05) - dir * (Math.ceil(i / 2) * .022), y: y + Math.ceil(i / 2) * .012 * (i % 2 ? 1 : -1), dir, v, p: Math.random() * TAU }); if (name) say(String(name).slice(0, 60)); }
+function drawBirds(c, P, dt, T) {
+  c.strokeStyle = rgb(P.near.map(v => v * .8)); c.lineCap = 'round'; c.lineWidth = .32 * U;
+  for (let i = birds.length; i--;) { const b = birds[i]; b.x += b.v * dt * b.dir; if (b.x < -.5 || b.x > 1.5) { birds.splice(i, 1); continue; } const x = b.x * W, y = b.y * hz + Math.sin(T * .7 + b.p) * U, f = Math.sin(T * 7 + b.p) * .8, s = 1.4 * U; c.beginPath(); c.moveTo(x - s, y - s * f * .6); c.quadraticCurveTo(x - s * .4, y - s * .35, x, y); c.quadraticCurveTo(x + s * .4, y - s * .35, x + s, y - s * f * .6); c.stroke(); }
+}
+window.dager = { bird };
+
+// ---------------------------------------------------------------- one frame
+let last = performance.now(), T = 0, saveT = 0, birdT = 20;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt * (calm ? .15 : 1);
+  const d = when(), S = sky(d), w = target(); hear(dt);
+  const r = wxFirst ? 1 : dt * .5; for (const k in wx) wx[k] += (w[k] - wx[k]) * Math.min(1, r); wxFirst = false;
+  mem.bend += (clamp((wx.wind - 5) / 8) - mem.bend) * dt / 40000;
+  const P = palette(S.sun.alt, smooth(-4, -12, S.sun.alt) * smooth(0, 20, S.moon.alt) * S.lit * (1 - wx.cloud * .8));
+  if (dirty || now - landT > (dayRun || snd.sat > .05 ? 300 : 4000)) { drawLand(P, d, S.sun.alt); landT = now; dirty = false; }
+  const [sx, sy, mx, my] = drawSky(P, S, d, T); sg.drawImage(land, 0, 0);
+  // smoke from the chimney when it's cold or the light is on
+  const mo = season(d); if (mo < 4 || mo > 9 || scene.lit) for (let i = 0; i < 12; i++) { const t = (T * .055 + i / 12) % 1; sg.fillStyle = rgb(blend(P.hor, [205, 208, 214], .4 * P.day + .1), .2 * (1 - t) * Math.min(1, t * 8)); sg.beginPath(); sg.arc(scene.chim[0] + t * t * (2 + wx.wind * 3) * U + Math.sin(T * .4 + t * 7) * U * t, scene.chim[1] - t * 19 * U, (.55 + t * 2.7) * U, 0, TAU); sg.fill(); }
+  if ((birdT -= dt) < 0) { birdT = 50 + Math.random() * 120; if (S.sun.alt > -2 && !wx.rain) bird('', mo > 2.5 && mo < 4.5 || mo > 8 && mo < 10 ? 5 + Math.random() * 8 : 1 + Math.random() * 3); }
+  drawBirds(sg, P, dt, T);
+  // mist over the water, moved by the bass
+  const mist = wx.fog * .85 + .2 * smooth(8, -2, S.sun.alt) * (1 - clamp(wx.wind / 7)) + snd.bass * .12;
+  for (let i = 0; i < 5; i++) { const y = hz - (2 + i * 5 * (1 + wx.fog * 1.4)) * U - snd.bass * 2.5 * U, x = W * (.5 + .45 * Math.sin(T * .02 * (i + 1) + i * 2)), rad = W * .55; sg.save(); sg.translate(x, y); sg.scale(1, .085 + wx.fog * .12); const q = sg.createRadialGradient(0, 0, 0, 0, 0, rad); q.addColorStop(0, rgb(blend(P.hor, P.mid, .3), clamp(mist) * .55)); q.addColorStop(1, rgb(P.hor, 0)); sg.fillStyle = q; sg.fillRect(-rad, -rad, rad * 2, rad * 2); sg.restore(); }
+  g.drawImage(sc, 0, 0);
+  // water: the scene mirrored in strips that sway with wind and bass
+  const wh = H - hz, st = Math.max(2, 2 * D | 0), sq = hz / wh * .92, am = (.12 + wx.wind * .055 + snd.bass * 1.7) * U;
+  for (let y = 0; y < wh; y += st) { const k = y / wh, ph = 26 * Math.pow(k, .55), off = Math.sin(ph * 5 - T * 1.7) * am * (.25 + k * 1.9) + Math.sin(ph * 11 + T * 1.1) * am * .35 * k; const syy = clamp(hz - (y + 1) * sq - Math.sin(ph * 7 - T * 2) * am * .7, 0, hz - 2); g.drawImage(sc, 0, syy, W, 2, off - 4 * am, hz + y, W + 8 * am, st + 1); }
+  let q = g.createLinearGradient(0, hz, 0, H); const deep = blend(P.top, P.near, .55); q.addColorStop(0, rgb(deep, .1)); q.addColorStop(1, rgb(deep, .66)); g.fillStyle = q; g.fillRect(0, hz, W, wh);
+  // the light's path, and glitter from the high notes
+  const lum = S.sun.alt > -1 ? [sx, blend([255, 236, 190], P.hor, .3), (1 - wx.cloud) * .9] : [mx, [214, 224, 246], S.moon.alt > 0 ? S.lit * (1 - wx.cloud) * .75 : 0];
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < GLINT.length; i++) { const e = GLINT[i], path = i % 3 > 0, k = e[1], y = hz + k * wh * .96 + 2, spread = (5 + k * 20) * U, x = path ? lum[0] + (e[0] - .5) * spread * 2 : e[0] * W, tw = Math.max(0, Math.sin(T * (1.1 + e[0]) + e[2])), a = (path ? lum[2] * tw * .55 : 0) + snd.high * tw * (path ? .5 : .6); if (a < .02) continue; g.fillStyle = rgb(path ? lum[1] : blend(lum[1], hsl(snd.hue, .8, .65), .5), clamp(a, 0, .85)); const ww = (.6 + k * 3) * U; g.fillRect(x - ww / 2, y, ww, Math.max(1, (.12 + k * .28) * U)); }
+  // rings where the bass lands
+  if (snd.bass > .3) for (let i = 0; i < 3; i++) { const t = (T * .28 + i / 3) % 1; g.strokeStyle = rgb(blend(P.hor, hsl(snd.hue, .7, .7), .4), (1 - t) * snd.bass * .2); g.lineWidth = .25 * U; g.beginPath(); g.ellipse(W * .58, hz + wh * .34, t * 40 * U, t * 7 * U, 0, 0, TAU); g.stroke(); }
+  // fireflies on summer nights
+  if (mo > 4.8 && mo < 8.2 && S.sun.alt < 1) { const a0 = smooth(1, -5, S.sun.alt); for (const f of FLIES) { const x = W * (f[0] + .02 * Math.sin(T * .3 * f[3] + f[2])), y = hz + wh * (-.16 + f[1] * .9) + Math.sin(T * .5 + f[2] * 3) * 2 * U, a = a0 * Math.pow(Math.max(0, Math.sin(T * f[3] + f[2])), 3) * (.35 + snd.high); g.fillStyle = `rgba(214,255,130,${clamp(a * .25)})`; g.beginPath(); g.arc(x, y, 1.1 * U, 0, TAU); g.fill(); g.fillStyle = `rgba(240,255,190,${clamp(a)})`; g.beginPath(); g.arc(x, y, .28 * U, 0, TAU); g.fill(); } }
+  g.globalCompositeOperation = 'source-over';
+  // reeds and the near shore
+  const reed = rgb(blend(P.near.map(v => v * .6), [150, 128, 78], (mo < 5 || mo > 9 ? .35 : .1) * P.day)); g.strokeStyle = reed; g.fillStyle = reed; g.lineCap = 'round';
+  for (const e of REEDS) { const x = W - e[0] * 52 * U, y = H - Math.max(0, 1 - e[0]) * 12 * U + 2 * U, h = (9 + e[1] * 14) * U, sw = (Math.sin(T * (.7 + wx.wind * .05) + e[2] + x / U * .05) * (.6 + wx.wind * .22) + wx.wind * .3 + snd.mid * 2.2 * Math.sin(T * 2 + e[2])) * U; g.lineWidth = .3 * U; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + sw * .3, y - h * .6, x + sw, y - h); g.stroke(); if (e[1] > .75) { g.save(); g.translate(x + sw, y - h); g.rotate(sw / h); g.fillRect(-.35 * U, -.4 * U, .7 * U, 3.2 * U); g.restore(); } }
+  g.drawImage(front, 0, 0);
+  if (wx.rain > .03) { g.strokeStyle = rgb(blend(P.hor, [220, 230, 240], .5), .3); g.lineWidth = Math.max(1, .12 * U); g.beginPath(); for (let i = 0; i < DROPS.length * wx.rain; i++) { const e = DROPS[i], y = ((e[1] + T * 1.5 * e[2]) % 1.1) * H, x = ((e[0] + y / H * wx.wind * .014) % 1) * W; g.moveTo(x, y); g.lineTo(x + wx.wind * .1 * U, y + 3.4 * U * e[2]); } g.stroke(); }
+  if (wx.snow > .03) { g.fillStyle = rgb(blend([120, 135, 165], [250, 252, 255], P.day), .85); g.beginPath(); for (let i = 0; i < DROPS.length * wx.snow; i++) { const e = DROPS[i], y = ((e[1] + T * .055 * e[2]) % 1.05) * H, x = ((e[0] + T * wx.wind * .004 + .012 * Math.sin(T * .6 + e[3])) % 1) * W, r = (.18 + e[2] * .24) * U; g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill(); }
+  if (wx.fog > .05) { g.fillStyle = rgb(P.hor, wx.fog * .2); g.fillRect(0, 0, W, H); }
+  q = g.createRadialGradient(W / 2, H * .48, Math.min(W, H) * .45, W / 2, H * .5, Math.max(W, H) * .78); q.addColorStop(0, 'rgba(4,8,18,0)'); q.addColorStop(1, 'rgba(4,8,18,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  if (now - saveT > 60000) { saveT = now; mem.t = Date.now(); store('mem', mem); }
+  if (dayRun && now - dayRun.t0 > 60000) { shift = 0; dayRun = null; dirty = true; $('day').classList.remove('on'); }
+  if (!document.body.classList.contains('idle') && now - infoT > 500) info(d, S);
+}
+
+// ---------------------------------------------------------------- words and controls
+let infoT = 0, msgT, idleT;
+function info(d = when(), S = sky(d)) {
+  infoT = performance.now(); const p = n => String(n).padStart(2, '0'), a = S.sun.alt, moonTxt = ['new moon', 'waxing crescent', 'first quarter', 'waxing moon', 'full moon', 'waning moon', 'last quarter', 'waning crescent'][Math.round(S.age * 8) % 8];
+  $('now').textContent = `${p(d.getHours())}:${p(d.getMinutes())}, ${a > 6 ? 'daylight' : a > -.8 ? 'low sun' : a > -6 ? 'dusk light' : a > -14 ? 'deep twilight' : 'night'}, ${moonTxt}`;
+  if (document.activeElement !== $('hour')) $('hour').value = d.getHours() * 60 + d.getMinutes();
+  if (document.activeElement !== $('date')) $('date').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  $('wxinfo').textContent = cfg.wx !== 'auto' ? 'Weather is set by hand.' : real.ok ? `Outside now: ${Math.round(real.temp)} °C, wind ${Math.round(real.wind)} m/s, ${Math.round(real.cloud * 100)}% cloud.` : 'The real weather can’t be reached from here, so the sky is a calm one. Pick a weather above to try others.';
+}
+function say(t) { $('msg').textContent = t; $('msg').classList.add('show'); clearTimeout(msgT); msgT = setTimeout(() => $('msg').classList.remove('show'), 4500); }
+function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if ($('set').hidden) document.body.classList.add('idle'); }, 5000); }
+if (Q.has('wallpaper')) document.body.classList.add('idle'); else { for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); wake(); }
+const tog = (k, f) => $(k).onclick = () => snd.on === k ? off() : f();
+tog('mic', useMic); tog('pc', usePc); tog('tune', useTune); tog('file', () => $('pick').click());
+$('pick').onchange = e => { if (e.target.files[0]) useFile(e.target.files[0]); e.target.value = ''; };
+if (!navigator.mediaDevices?.getDisplayMedia || self !== top || /Android|iPhone|iPad/.test(navigator.userAgent)) $('pc').hidden = true;
+$('day').onclick = () => { if (dayRun) { dayRun = null; shift = 0; } else dayRun = { from: +when(), t0: performance.now() }; dirty = true; $('day').classList.toggle('on', !!dayRun); };
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => say('Full screen isn’t available here.'));
+$('more').onclick = () => { $('set').hidden = !$('set').hidden; $('more').setAttribute('aria-expanded', !$('set').hidden); document.body.classList.toggle('open', !$('set').hidden); wake(); };
+function goTo() { const m = +$('hour').value, v = $('date').value.split('-').map(Number); if (v.length < 3 || !v[0]) return; dayRun = null; $('day').classList.remove('on'); shift = new Date(v[0], v[1] - 1, v[2], m / 60 | 0, m % 60) - Date.now(); dirty = true; }
+$('hour').oninput = goTo; $('date').onchange = goTo;
+$('live').onclick = () => { shift = 0; dayRun = null; dirty = true; $('day').classList.remove('on'); info(); };
+$('wx').value = PRE[cfg.wx] ? cfg.wx : 'auto'; $('wx').onchange = e => { cfg.wx = e.target.value; saveCfg(); dirty = true; info(); };
+for (const k of ['lat', 'lon']) { $(k).value = cfg[k]; $(k).onchange = e => { const v = clamp(+e.target.value, +e.target.min, +e.target.max); if (e.target.value === '') return; cfg[k] = e.target.value = v; saveCfg(); dirty = true; getWeather(); }; }
+$('sens').value = cfg.sens; $('sens').oninput = e => { cfg.sens = +e.target.value; saveCfg(); };
+if (Q.has('at')) { const t = new Date(Q.get('at')); if (!isNaN(t)) shift = t - Date.now(); }
+addEventListener('resize', size); addEventListener('pagehide', () => { mem.t = Date.now(); store('mem', mem); });
+let lock; const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then(l => lock = l, () => {}); }; document.addEventListener('visibilitychange', awake); awake();
+size(); info(); getWeather(); setInterval(getWeather, 15 * 60000); if (Q.has('mic')) useMic();
+let prev = 0; const step = calm ? 1000 : 31; const loop = t => { requestAnimationFrame(loop); if (t - prev < step) return; prev = t; frame(t); }; requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
