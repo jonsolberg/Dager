@@ -231,7 +231,7 @@ const DROPS = Array.from({ length: 420 }, () => [R0(), R0(), .6 + R0() * .8, R0(
 const GLINT = Array.from({ length: 170 }, () => [R0(), Math.pow(R0(), 1.5), R0() * TAU]), REEDS = Array.from({ length: 90 }, () => [R0(), .4 + R0() * .6, R0() * TAU]);
 function size() {
   const dpr = Math.min(1.5, devicePixelRatio || 1); W = Math.max(320, innerWidth * dpr | 0); H = Math.max(240, innerHeight * dpr | 0); D = dpr;
-  cv.width = W; cv.height = H; hz = H * (W > H ? .66 : .62) | 0; U = Math.min(W * .62, H) / 100;
+  cv.width = W; cv.height = H; hz = H * (W > H ? .66 : .6) | 0; U = Math.min(W * mix(.95, .62, clamp((W / H - .5) / .7)), H) / 100;
   for (const c of [sc, land]) { c.width = W; c.height = hz; } front.width = W; front.height = H; dirty = true;
 }
 const ridge = (x, s, r) => Math.sin(x * 2.1 * r + s) * .5 + Math.sin(x * 4.7 * r + s * 2.3) * .27 + Math.sin(x * 11 * r + s * 4.1) * .11 + Math.sin(x * 27 * r + s) * .04;
@@ -254,7 +254,7 @@ function drawLand(P, d, alt) {
     if (L > 0) { const n = W / (U * (2.6 - L * .4)) | 0; for (let i = 0; i < n; i++) { const x = (i + rnd()) / n * W, y = base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp, h = (1.8 + rnd() * 2.2) * U * (.55 + L * .42); spruce(c, x, y + h * .15, h, rgb(blend(col, P.near, .35)), snow > .3 && L > 1 ? rgb(white, .5) : null, rnd); } }
   }
   // the headland with the cottage
-  const cx = W * (W > H ? .33 : .36), dark = blend(P.near, [34, 58, 34], .4 * day), grass = blend(blend(dark, leaf(m) || [112, 104, 70], .5 * day), white, snow * .85);
+  const cx = W * (W > H ? .33 : .42), dark = blend(P.near, [34, 58, 34], .4 * day), grass = blend(blend(dark, leaf(m) || [112, 104, 70], .5 * day), white, snow * .85);
   const top = x => hz - 5.2 * U * Math.exp(-Math.pow((x - cx) / (25 * U), 4)) * (1 + .1 * Math.sin(x / U * .3));
   for (let i = 0; i < 17; i++) { const x = cx + (-22 + 44 * (i / 16)) * U + rnd() * 2 * U, h = (13 + rnd() * 12) * U; if (Math.abs(x - cx + 1 * U) < 5 * U && i % 2) continue; spruce(c, x, top(x) + U, h, rgb(blend(dark, P.near, .55)), snow > .3 ? rgb(white, .8) : null, rnd, mem.bend * .06); }
   c.beginPath(); c.moveTo(cx - 36 * U, hz); for (let x = cx - 36 * U; x <= cx + 36 * U; x += 3) c.lineTo(x, top(x)); c.lineTo(cx + 36 * U, hz); c.closePath();
