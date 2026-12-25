@@ -16,13 +16,19 @@ PY
   if [ -n "$XY" ]; then adb shell input tap $XY; else echo "NOT FOUND: $1"; fi
 }
 adb shell am start -W -n $PKG/.MainActivity; sleep 12
-adb shell input tap 500 900; sleep 1; shot 1-app
+tap 'got it'; sleep 1; adb shell input tap 540 900; sleep 1; shot 1-app
+adb shell input tap 588 2290; sleep 6; shot 1b-button; adb shell input keyevent BACK; sleep 2
 adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT $PKG/.DagerWallpaper
 sleep 12; shot 2-preview
 tap 'set wallpaper|^apply|^done'; sleep 3; shot 3-choose
 tap 'home screen and lock|home and lock|^home screen'; sleep 5
 adb shell input keyevent HOME; sleep 8; shot 4-home
 adb shell dumpsys wallpaper | grep -iE "mWallpaperComponent|dager" | head -5 | tee shots/wallpaper.txt
+# a setting changed in the app has to reach the wallpaper
+adb shell am start -W -n $PKG/.MainActivity; sleep 3
+adb shell input tap 540 900; sleep 1; adb shell input tap 832 2290; sleep 2; shot 6-settings
+adb shell input tap 803 1079; sleep 2; tap '^Snow'; sleep 2; shot 7-snow-app
+adb shell input keyevent HOME; sleep 8; shot 8-snow-home
 A=$(adb shell pidof $PKG); echo "pid $A" >> shots/wallpaper.txt
 sleep 4; adb exec-out screencap -p > shots/5-home-later.png
 echo "seen: $(adb shell top -b -n 1 -d 5 | grep -E 'dager|sandboxed' | head -3)" >> shots/wallpaper.txt
