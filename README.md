@@ -38,7 +38,7 @@ Light, seasons and weather follow your place. Don't count on it answering sound 
 
 ## Android
 
-Open [Dager](https://jonsolberg.github.io/Dager/) in Chrome, set your place under **Settings**, tap **Microphone** if you want it to listen, then **Full screen**. There is no Android wallpaper app yet.
+Open [Dager](https://jonsolberg.github.io/Dager/) in Chrome, set your place under **Settings**, tap **Microphone** if you want it to listen, then **Full screen**. A live wallpaper app is in [`android`](android) and being tested.
 
 ## Other screens
 
