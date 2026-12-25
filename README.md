@@ -22,6 +22,24 @@ A living picture for your screen: a red cottage by a lake, under the real sun, m
 
 It follows whatever the PC plays; no microphone is needed.
 
+## Ubuntu wallpaper
+
+1. Install [Hidamari](https://github.com/jeffshee/hidamari) (free):
+   ```
+   sudo apt install flatpak
+   flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+   flatpak install flathub io.github.jeffshee.Hidamari
+   flatpak run io.github.jeffshee.Hidamari
+   ```
+2. Choose **Web Page** and enter this address, with your own latitude and longitude:
+   `https://jonsolberg.github.io/Dager/?wallpaper&lat=57.7&lon=12`
+
+Light, seasons and weather follow your place. Don't count on it answering sound here.
+
+## Android
+
+Open [Dager](https://jonsolberg.github.io/Dager/) in Chrome, set your place under **Settings**, tap **Microphone** if you want it to listen, then **Full screen**. There is no Android wallpaper app yet.
+
 ## Other screens
 
 Add options to the address for a wall screen or another wallpaper app:
