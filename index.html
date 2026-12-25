@@ -117,7 +117,7 @@ function sky(date) {
 // ---------------------------------------------------------------- weather
 const real = { ok: false, cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, temp: null, ground: 0 };
 const wx = { cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, ground: 0 };
-let wxFirst = true;
+let wxFirst = true, wxRetry = 0;
 async function getWeather() {
   wxTime = Date.now();
   try {
@@ -128,7 +128,7 @@ async function getWeather() {
       fog: c.weather_code === 45 || c.weather_code === 48 ? 1 : 0, wind: c.wind_speed_10m, temp: c.temperature_2m, ground: clamp((c.snow_depth || 0) / .04) });
     if (c.weather_code >= 51 && c.weather_code <= 67 || c.weather_code >= 80 && c.weather_code <= 82) real.rain = Math.max(real.rain, .3);
     if (c.weather_code >= 71 && c.weather_code <= 77 || c.weather_code === 85 || c.weather_code === 86) real.snow = Math.max(real.snow, .4);
-  } catch (e) { real.ok = false; }
+  } catch (e) { real.ok = false; clearTimeout(wxRetry); wxRetry = setTimeout(() => { if (!paused) getWeather(); }, 45000); }
   info();
 }
 const PRE = { clear: { cloud: .08, wind: 2 }, cloud: { cloud: .85, wind: 4 }, rain: { cloud: .95, rain: .8, wind: 6 }, snow: { cloud: .8, snow: .8, wind: 2, ground: 1 }, fog: { cloud: .5, fog: 1, wind: .6 } };
@@ -340,7 +340,7 @@ let paused = false, wxTime = 0;
 window.dager = {
   bird,
   /** Stops and starts the drawing, for a wallpaper nobody sees. */
-  pause(p) { paused = !!p; if (!p) { last = performance.now(); dirty = true; if (Date.now() - wxTime > 15 * 60000) getWeather(); } },
+  pause(p) { paused = !!p; if (!p) { last = performance.now(); dirty = true; if (!real.ok || Date.now() - wxTime > 15 * 60000) getWeather(); } },
   /** Takes over settings: { lat, lon, sens, wx }. */
   set(c) { const moved = c.lat !== cfg.lat || c.lon !== cfg.lon; for (const k in cfg) if (k in c) cfg[k] = c[k]; dirty = true; if (moved) getWeather(); }
 };
