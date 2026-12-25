@@ -13,7 +13,9 @@ A living picture for your screen: a red cottage by a lake, under the real sun, m
 - **Watch a day** runs 24 hours in a minute.
 - **Settings:** place, date, time and weather.
 
-For a wallpaper app or a wall screen, add options to the address: `https://jonsolberg.github.io/Dager/?wallpaper&mic&lat=57.7&lon=12`.
+**Windows wallpaper:** drag [Dager-Lively.zip](https://jonsolberg.github.io/Dager/Dager-Lively.zip) into [Lively Wallpaper](https://github.com/rocksdanister/lively). It follows the sound the PC plays. Set your place under Customise.
+
+For other wallpaper apps or a wall screen, add options to the address: `https://jonsolberg.github.io/Dager/?wallpaper&mic&lat=57.7&lon=12`.
 
 ## Credits
 

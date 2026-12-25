@@ -176,22 +176,26 @@ function useTune() { // slow chords, a low pulse and high bells, so there is som
   plan(); const id = setInterval(plan, 400);
   listen(sum, 'tune', () => { clearInterval(id); sum.gain.setTargetAtTime(0, AC.currentTime, .2); });
 }
+// Lively Wallpaper sends the PC's sound as 128 values, low notes first, in steps of about 20 Hz (so up to about 2.5 kHz)
+let pcData = null, pcTime = -1e9;
+window.livelyAudioListener = a => { if (a && a.length) { pcData = a; pcTime = performance.now(); } };
 function hear(dt) {
   let b = 0, m = 0, h = 0;
-  if (snd.on && an) {
-    an.getFloatFrequencyData(bins);
-    const hz = AC.sampleRate / an.fftSize, amp = i => Math.pow(10, Math.max(-110, bins[i]) / 20);
-    const band = (lo, hi) => { let s = 0; for (let i = Math.max(1, lo / hz | 0); i < hi / hz && i < bins.length; i++) { const a = amp(i); s += a * a; } return Math.sqrt(s); };
+  const own = snd.on && an, pc = !own && pcData && performance.now() - pcTime < 400;
+  if (own || pc) {
+    if (own) an.getFloatFrequencyData(bins);
+    const hz = own ? AC.sampleRate / an.fftSize : 20, len = own ? bins.length : pcData.length, amp = own ? i => Math.pow(10, Math.max(-110, bins[i]) / 20) : i => +pcData[i] || 0;
+    const band = (lo, hi) => { let s = 0; for (let i = Math.max(1, lo / hz | 0); i < hi / hz && i < len; i++) { const a = amp(i); s += a * a; } return Math.sqrt(s); };
     const lift = (k, v, floor) => { gain[k] = Math.max(floor, v, gain[k] * Math.pow(.93, dt)); return clamp(v / gain[k]); };
-    b = lift('bass', band(30, 180), .006); m = lift('mid', band(250, 2000), .004); h = lift('high', band(2500, 9000), .0008);
+    b = lift('bass', band(30, 180), .006); m = lift('mid', band(250, 2000), .004); h = lift('high', own ? band(2500, 9000) : band(1500, 2560), own ? .0008 : .002);
     // the harmony: which of the twelve notes carry the energy, as a direction round the circle of fifths
     let x = 0, y = 0, tot = 0;
-    for (let i = 110 / hz | 0; i < 1500 / hz; i++) { const a = amp(i), pc = 12 * Math.log2(i * hz / 440), th = (((pc * 7) % 12 + 12) % 12) / 12 * TAU, w = a * a; x += Math.cos(th) * w; y += Math.sin(th) * w; tot += w; }
+    for (let i = (own ? 110 : 420) / hz | 0; i < 1500 / hz && i < len; i++) { const a = amp(i), pc = 12 * Math.log2(i * hz / 440), th = (((pc * 7) % 12 + 12) % 12) / 12 * TAU, w = a * a; x += Math.cos(th) * w; y += Math.sin(th) * w; tot += w; }
     if (tot > 1e-7) { const want = Math.atan2(y, x) / RAD, dh = ((want - snd.hue + 540) % 360) - 180; snd.hue = (snd.hue + dh * Math.min(1, dt * .5) + 360) % 360; }
   }
   const s = cfg.sens * (calm ? .3 : 1), ease = (k, v, up, dn) => { snd[k] += (v * s - snd[k]) * Math.min(1, dt * (v * s > snd[k] ? up : dn)); };
   ease('bass', b, 9, 1.8); ease('mid', m, 5, 1.2); ease('high', h, 14, 3); ease('level', (b + m + h) / 3, 2, .35);
-  snd.sat += ((snd.on ? clamp(snd.level * 1.5) : 0) - snd.sat) * Math.min(1, dt * .5);
+  snd.sat += ((own || pc ? clamp(snd.level * 1.5) : 0) - snd.sat) * Math.min(1, dt * .5);
   mem.stars = Math.min(260, mem.stars + snd.level * dt * .06);
 }
 
@@ -282,7 +286,7 @@ function drawFront(P, m, white, snow) { // near shore, a birch, and a tall spruc
   }
   c.beginPath(); c.moveTo(W, H); c.lineTo(W, H - 17 * u); c.bezierCurveTo(W - 14 * u, H - 15 * u, W - 26 * u, H - 7 * u, W - 48 * u, H); c.closePath(); c.fillStyle = rgb(blend(near, white, snow * .7)); c.fill();
 }
-let cloudT = 0;
+let cloudT = 0; const AU = document.createElement('canvas');
 function paintClouds(P, lowlight) {
   const body = blend(P.mid, [252, 252, 254], .62 * P.day * (1 - wx.cloud * .5)), under = blend(blend(body, P.top, .3), blend([255, 138, 92], P.hor, .3), lowlight * .8);
   CLOUDS.forEach((k, n) => {
@@ -309,7 +313,15 @@ function drawSky(P, S, d, T) {
   c.globalAlpha = 1;
   // northern lights: on dark nights, in the colour of the harmony, only while there is music
   const au = night * snd.sat;
-  if (au > .02) { c.globalCompositeOperation = 'lighter'; const n = 90, sw = W / n; for (let b = 0; b < 2; b++) for (let i = 0; i <= n; i++) { const u = i / n, f = .5 + .5 * Math.sin(u * 9 + T * .23 + b * 2) * Math.sin(u * 23 - T * .4 + b), y = hz * (.5 - b * .13 + .1 * Math.sin(u * 5 + T * .13 + b * 3) + .035 * Math.sin(u * 13 - T * .3)), h = hz * (.16 + .26 * f * (.4 + snd.mid * .8)), col = hsl((snd.hue * .35 + 100 + b * 34 + u * 26) % 360, .8, .55); const q = c.createLinearGradient(0, y - h, 0, y + h * .14); q.addColorStop(0, rgb(col, 0)); q.addColorStop(.8, rgb(col, clamp(au * (.22 + f * .75)))); q.addColorStop(1, rgb(col, 0)); c.fillStyle = q; const xa = Math.round(i * sw); c.fillRect(xa, y - h, Math.round((i + 1) * sw) - xa, h * 1.14); } c.globalCompositeOperation = 'source-over'; }
+  if (au > .02) {
+    const w = 200, hh = 100, a = AU.getContext('2d'); if (AU.width !== w) { AU.width = w; AU.height = hh; } a.clearRect(0, 0, w, hh); a.globalCompositeOperation = 'lighter';
+    for (let b = 0; b < 2; b++) for (let i = 0; i < w; i++) {
+      const u = i / w, f = .5 + .5 * Math.sin(u * 9 + T * .23 + b * 2) * Math.sin(u * 23 - T * .4 + b), y = hh * (.5 - b * .13 + .1 * Math.sin(u * 5 + T * .13 + b * 3) + .035 * Math.sin(u * 13 - T * .3)), h = hh * (.16 + .26 * f * (.4 + snd.mid * .8));
+      const hue = 142 + 34 * Math.sin(snd.hue * RAD) + b * 14 + u * 14, q = a.createLinearGradient(0, y - h, 0, y + h * .14); q.addColorStop(0, rgb(hsl(hue + 60, .5, .5), 0)); q.addColorStop(.45, rgb(hsl(hue + 34, .55, .5), clamp(au * (.03 + f * .16)))); q.addColorStop(.82, rgb(hsl(hue, .7, .55), clamp(au * (.12 + f * .46)))); q.addColorStop(1, rgb(hsl(hue, .7, .55), 0));
+      a.fillStyle = q; a.fillRect(i, y - h, 1, h * 1.14);
+    }
+    c.globalCompositeOperation = 'lighter'; c.imageSmoothingQuality = 'high'; c.drawImage(AU, 0, 0, W, hz); c.globalCompositeOperation = 'source-over';
+  }
   return [sx, sy, mx, my];
 }
 
@@ -374,8 +386,9 @@ function info(d = when(), S = sky(d)) {
   $('wxinfo').textContent = cfg.wx !== 'auto' ? 'Weather is set by hand.' : real.ok ? `Outside now: ${Math.round(real.temp)} °C, wind ${Math.round(real.wind)} m/s, ${Math.round(real.cloud * 100)}% cloud.` : 'The real weather can’t be reached from here, so the sky is a calm one. Pick a weather above to try others.';
 }
 function say(t) { $('msg').textContent = t; $('msg').classList.add('show'); clearTimeout(msgT); msgT = setTimeout(() => $('msg').classList.remove('show'), 4500); }
+const wall = Q.has('wallpaper') || 'wallpaper' in document.documentElement.dataset;
 function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if ($('set').hidden) document.body.classList.add('idle'); }, 5000); }
-if (Q.has('wallpaper')) document.body.classList.add('idle'); else { for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); wake(); }
+if (wall) document.body.classList.add('idle'); else { for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); wake(); }
 const tog = (k, f) => $(k).onclick = () => snd.on === k ? off() : f();
 tog('mic', useMic); tog('pc', usePc); tog('tune', useTune); tog('file', () => $('pick').click());
 $('pick').onchange = e => { if (e.target.files[0]) useFile(e.target.files[0]); e.target.value = ''; };
@@ -389,6 +402,14 @@ $('live').onclick = () => { shift = 0; dayRun = null; dirty = true; $('day').cla
 $('wx').value = PRE[cfg.wx] ? cfg.wx : 'auto'; $('wx').onchange = e => { cfg.wx = e.target.value; saveCfg(); dirty = true; info(); };
 for (const k of ['lat', 'lon']) { $(k).value = cfg[k]; $(k).onchange = e => { const v = clamp(+e.target.value, +e.target.min, +e.target.max); if (e.target.value === '') return; cfg[k] = e.target.value = v; saveCfg(); dirty = true; getWeather(); }; }
 $('sens').value = cfg.sens; $('sens').oninput = e => { cfg.sens = +e.target.value; saveCfg(); };
+let wxLater;
+window.livelyPropertyListener = (name, v) => {
+  if (name === 'lat' || name === 'lon') { const n = parseFloat(String(v).replace(',', '.')); if (!isFinite(n)) return; cfg[name] = $(name).value = clamp(n, +$(name).min, +$(name).max); clearTimeout(wxLater); wxLater = setTimeout(getWeather, 1500); }
+  else if (name === 'sens') $('sens').value = cfg.sens = clamp(+v / 100, 0, 2);
+  else if (name === 'weather') $('wx').value = cfg.wx = ['auto', 'clear', 'cloud', 'rain', 'snow', 'fog'][+v] || 'auto';
+  else return;
+  dirty = true;
+};
 if (Q.has('at')) { const t = new Date(Q.get('at')); if (!isNaN(t)) shift = t - Date.now(); }
 addEventListener('resize', size); addEventListener('pagehide', () => { mem.t = Date.now(); store('mem', mem); });
 let lock; const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then(l => lock = l, () => {}); }; document.addEventListener('visibilitychange', awake); awake();
