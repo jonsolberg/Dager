@@ -219,7 +219,7 @@ let dirty = true, landT = -1e9;
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const R0 = rng(7), STARS = Array.from({ length: 620 }, () => [R0(), Math.pow(R0(), 1.3), R0(), R0() * TAU]);
 const CLOUDS = Array.from({ length: 11 }, () => ({ x: R0() * 1.6, y: .1 + R0() * .55, s: .55 + R0() * .9, v: .5 + R0() * .8 }));
-const DROPS = Array.from({ length: 420 }, () => [R0(), R0(), .6 + R0() * .8, R0() * TAU]), FLIES = Array.from({ length: 70 }, () => [R0(), R0(), R0() * TAU, .3 + R0()]);
+const DROPS = Array.from({ length: 420 }, () => [R0(), R0(), .6 + R0() * .8, R0() * TAU]);
 const GLINT = Array.from({ length: 170 }, () => [R0(), Math.pow(R0(), 1.5), R0() * TAU]), REEDS = Array.from({ length: 90 }, () => [R0(), .4 + R0() * .6, R0() * TAU]);
 function size() {
   const dpr = Math.min(1.5, devicePixelRatio || 1); W = Math.max(320, innerWidth * dpr | 0); H = Math.max(240, innerHeight * dpr | 0); D = dpr;
@@ -350,8 +350,6 @@ function frame(now) {
   for (let i = 0; i < GLINT.length; i++) { const e = GLINT[i], path = i % 3 > 0, k = e[1], y = hz + k * wh * .96 + 2, spread = (5 + k * 20) * U, x = path ? lum[0] + (e[0] - .5) * spread * 2 : e[0] * W, tw = Math.max(0, Math.sin(T * (1.1 + e[0]) + e[2])), a = (path ? lum[2] * tw * .55 : 0) + snd.high * tw * (path ? .5 : .6); if (a < .02) continue; g.fillStyle = rgb(path ? lum[1] : blend(lum[1], hsl(snd.hue, .8, .65), .5), clamp(a, 0, .85)); const ww = (.6 + k * 3) * U; g.fillRect(x - ww / 2, y, ww, Math.max(1, (.12 + k * .28) * U)); }
   // rings where the bass lands
   if (snd.bass > .3) for (let i = 0; i < 3; i++) { const t = (T * .28 + i / 3) % 1; g.strokeStyle = rgb(blend(P.hor, hsl(snd.hue, .7, .7), .4), (1 - t) * snd.bass * .2); g.lineWidth = .25 * U; g.beginPath(); g.ellipse(W * .58, hz + wh * .34, t * 40 * U, t * 7 * U, 0, 0, TAU); g.stroke(); }
-  // fireflies on summer nights
-  if (mo > 4.8 && mo < 8.2 && S.sun.alt < 1) { const a0 = smooth(1, -5, S.sun.alt); for (const f of FLIES) { const x = W * (f[0] + .02 * Math.sin(T * .3 * f[3] + f[2])), y = hz + wh * (-.16 + f[1] * .9) + Math.sin(T * .5 + f[2] * 3) * 2 * U, a = a0 * Math.pow(Math.max(0, Math.sin(T * f[3] + f[2])), 3) * (.35 + snd.high); g.fillStyle = `rgba(214,255,130,${clamp(a * .25)})`; g.beginPath(); g.arc(x, y, 1.1 * U, 0, TAU); g.fill(); g.fillStyle = `rgba(240,255,190,${clamp(a)})`; g.beginPath(); g.arc(x, y, .28 * U, 0, TAU); g.fill(); } }
   g.globalCompositeOperation = 'source-over';
   // reeds and the near shore
   const reed = rgb(blend(P.near.map(v => v * .6), [150, 128, 78], (mo < 5 || mo > 9 ? .35 : .1) * P.day)); g.strokeStyle = reed; g.fillStyle = reed; g.lineCap = 'round';
