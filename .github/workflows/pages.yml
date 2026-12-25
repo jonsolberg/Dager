@@ -1,5 +1,5 @@
 name: Web version (GitHub Pages)
-# Publishes index.html to https://jonsolberg.github.io/dager/
+# Publishes index.html to https://jonsolberg.github.io/Dager/
 
 on:
   push:
