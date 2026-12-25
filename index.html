@@ -117,7 +117,7 @@ function sky(date) {
 // ---------------------------------------------------------------- weather
 const real = { ok: false, cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, temp: null, ground: 0 };
 const wx = { cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, ground: 0 };
-let wxFirst = true, wxRetry = 0;
+let wxFirst = true, wxRetry = 0, frames = 0, stillFrom = -1;
 async function getWeather() {
   wxTime = Date.now();
   try {
@@ -128,7 +128,9 @@ async function getWeather() {
       fog: c.weather_code === 45 || c.weather_code === 48 ? 1 : 0, wind: c.wind_speed_10m, temp: c.temperature_2m, ground: clamp((c.snow_depth || 0) / .04) });
     if (c.weather_code >= 51 && c.weather_code <= 67 || c.weather_code >= 80 && c.weather_code <= 82) real.rain = Math.max(real.rain, .3);
     if (c.weather_code >= 71 && c.weather_code <= 77 || c.weather_code === 85 || c.weather_code === 86) real.snow = Math.max(real.snow, .4);
-  } catch (e) { real.ok = false; clearTimeout(wxRetry); wxRetry = setTimeout(() => { if (!paused) getWeather(); }, 45000); }
+    store('wx', { t: Date.now(), w: real });
+  } catch (e) { const old = store('wx'); if (old && Date.now() - old.t < 3 * 36e5) Object.assign(real, old.w); else real.ok = false; clearTimeout(wxRetry); wxRetry = setTimeout(() => { if (!paused) getWeather(); }, 45000); }
+  if (Q.has('still')) { wxFirst = dirty = true; stillFrom = frames; }
   info();
 }
 const PRE = { clear: { cloud: .08, wind: 2 }, cloud: { cloud: .85, wind: 4 }, rain: { cloud: .95, rain: .8, wind: 6 }, snow: { cloud: .8, snow: .8, wind: 2, ground: 1 }, fog: { cloud: .5, fog: 1, wind: .6 } };
@@ -341,6 +343,8 @@ window.dager = {
   bird,
   /** Stops and starts the drawing, for a wallpaper nobody sees. */
   pause(p) { paused = !!p; if (!p) { last = performance.now(); dirty = true; if (!real.ok || Date.now() - wxTime > 15 * 60000) getWeather(); } },
+  /** With ?still: true once the weather is in the picture, so it can be photographed. */
+  ready: () => stillFrom >= 0 && frames > stillFrom + 4,
   /** Takes over settings: { lat, lon, sens, wx }. */
   set(c) { const moved = c.lat !== cfg.lat || c.lon !== cfg.lon; for (const k in cfg) if (k in c) cfg[k] = c[k]; dirty = true; if (moved) getWeather(); }
 };
@@ -348,6 +352,7 @@ window.dager = {
 // ---------------------------------------------------------------- one frame
 let last = performance.now(), T = 0, saveT = 0, birdT = 20;
 function frame(now) {
+  frames++;
   const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt * (calm ? .15 : 1);
   const d = when(), S = sky(d), w = target(); hear(dt);
   const r = wxFirst ? 1 : dt * .5; for (const k in wx) wx[k] += (w[k] - wx[k]) * Math.min(1, r); wxFirst = false;
