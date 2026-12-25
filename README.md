@@ -43,9 +43,10 @@ Open [Dager](https://jonsolberg.github.io/Dager/) in Chrome, set your place unde
 ## Other screens
 
 Add options to the address for a wall screen or another wallpaper app:
-`https://jonsolberg.github.io/Dager/?wallpaper&mic&lat=57.7&lon=12`
+`https://jonsolberg.github.io/Dager/?wallpaper&awake&mic&lat=57.7&lon=12`
 
 - `wallpaper` hides the buttons
+- `awake` keeps the screen on
 - `mic` starts the microphone
 - `lat` and `lon` set the place
 - `weather` is `auto`, `clear`, `cloud`, `rain`, `snow` or `fog`
