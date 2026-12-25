@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# On an emulator: starts the app, sets the wallpaper through Android's own screens, and takes pictures.
+set -x
+mkdir -p shots; PKG=se.jonsolberg.dager
+sleep 20; adb install -r app/build/outputs/apk/release/app-release.apk; adb logcat -c
+shot() { adb exec-out screencap -p > "shots/$1.png"; }
+tap() { # the first thing on screen whose text matches
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml "shots/ui.xml" >/dev/null
+  XY=$(python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse('shots/ui.xml').iter('node'):
+    if re.search(sys.argv[1], n.get('text', '') + '|' + n.get('content-desc', ''), re.I):
+        a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2); break
+PY
+)
+  if [ -n "$XY" ]; then adb shell input tap $XY; else echo "NOT FOUND: $1"; fi
+}
+adb shell am start -W -n $PKG/.MainActivity; sleep 12
+adb shell input tap 500 900; sleep 1; shot 1-app
+tap '^Set as wallpaper'; sleep 12; shot 2-preview
+tap 'set wallpaper|^apply|^done'; sleep 3; shot 3-choose
+tap 'home screen and lock|home and lock|^home screen'; sleep 5
+adb shell input keyevent HOME; sleep 8; shot 4-home
+adb shell dumpsys wallpaper | grep -iE "mWallpaperComponent|dager" | head -5 | tee shots/wallpaper.txt
+A=$(adb shell pidof $PKG); echo "pid $A" >> shots/wallpaper.txt
+sleep 4; adb exec-out screencap -p > shots/5-home-later.png
+echo "seen: $(adb shell top -b -n 1 -d 5 | grep -E 'dager|sandboxed' | head -3)" >> shots/wallpaper.txt
+adb shell am start -W -a android.settings.SETTINGS; sleep 8
+echo "hidden: $(adb shell top -b -n 2 -d 5 | grep -E 'dager|sandboxed' | tail -3)" >> shots/wallpaper.txt
+adb logcat -d > shots/logcat.txt; grep -E "FATAL|AndroidRuntime|chromium.*(Error|error)" shots/logcat.txt > shots/problems.txt || true
+exit 0

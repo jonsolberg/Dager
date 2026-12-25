@@ -49,6 +49,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
   <button id="file">Music file</button>
   <button id="tune">Built-in tune</button>
   <button id="day">Watch a day</button>
+  <button id="wallbtn" hidden>Set as wallpaper</button>
   <button id="full">Full screen</button>
   <button id="more" aria-expanded="false">Settings</button>
 </nav>
@@ -65,11 +66,12 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
     <div><label for="lat">Latitude</label><input id="lat" type="number" min="-66" max="70" step="0.1"></div>
     <div><label for="lon">Longitude</label><input id="lon" type="number" min="-180" max="180" step="0.1"></div>
   </div>
+  <button id="here" style="width:100%;margin-top:10px;background:#26374a">Use my position</button>
   <label for="sens">How strongly it answers sound</label>
   <input id="sens" type="range" min="0" max="2" step="0.05">
   <button id="live" style="width:100%;margin-top:14px;background:#26374a">Back to now</button>
   <p id="wxinfo"></p>
-  <p>Sound is only measured, never recorded or sent. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+  <p>Sound is only measured, never recorded or sent. The place goes to Open-Meteo to get the weather. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
 </section>
 <input id="pick" type="file" accept="audio/*" hidden>
 <div id="msg" role="status"></div>
@@ -89,7 +91,8 @@ for (const k of ['lat', 'lon', 'sens']) if (Q.has(k) && isFinite(+Q.get(k))) cfg
 if (Q.has('weather')) cfg.wx = Q.get('weather');
 const mem = Object.assign({ stars: 0, bend: 0, t: Date.now() }, store('mem'));
 { const days = Math.max(0, (Date.now() - mem.t) / 864e5); mem.stars *= Math.pow(.97, days); mem.bend *= Math.pow(.9, days); mem.t = Date.now(); }
-const saveCfg = () => store('cfg', cfg);
+const app = window.DagerApp || null; // the Android app
+const saveCfg = () => { store('cfg', cfg); if (app) app.changed(JSON.stringify(cfg)); };
 
 // ---------------------------------------------------------------- time: now, a chosen moment, or a whole day in a minute
 let shift = 0, dayRun = null;
@@ -116,6 +119,7 @@ const real = { ok: false, cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, temp:
 const wx = { cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, ground: 0 };
 let wxFirst = true;
 async function getWeather() {
+  wxTime = Date.now();
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${cfg.lat}&longitude=${cfg.lon}&current=temperature_2m,cloud_cover,rain,showers,snowfall,weather_code,wind_speed_10m,snow_depth&wind_speed_unit=ms`);
     if (!r.ok) throw 0;
@@ -332,7 +336,14 @@ function drawBirds(c, P, dt, T) {
   c.strokeStyle = rgb(P.near.map(v => v * .8)); c.lineCap = 'round'; c.lineWidth = .32 * U;
   for (let i = birds.length; i--;) { const b = birds[i]; b.x += b.v * dt * b.dir; if (b.x < -.5 || b.x > 1.5) { birds.splice(i, 1); continue; } const x = b.x * W, y = b.y * hz + Math.sin(T * .7 + b.p) * U, f = Math.sin(T * 7 + b.p) * .8, s = 1.4 * U; c.beginPath(); c.moveTo(x - s, y - s * f * .6); c.quadraticCurveTo(x - s * .4, y - s * .35, x, y); c.quadraticCurveTo(x + s * .4, y - s * .35, x + s, y - s * f * .6); c.stroke(); }
 }
-window.dager = { bird };
+let paused = false, wxTime = 0;
+window.dager = {
+  bird,
+  /** Stops and starts the drawing, for a wallpaper nobody sees. */
+  pause(p) { paused = !!p; if (!p) { last = performance.now(); dirty = true; if (Date.now() - wxTime > 15 * 60000) getWeather(); } },
+  /** Takes over settings: { lat, lon, sens, wx }. */
+  set(c) { const moved = c.lat !== cfg.lat || c.lon !== cfg.lon; for (const k in cfg) if (k in c) cfg[k] = c[k]; dirty = true; if (moved) getWeather(); }
+};
 
 // ---------------------------------------------------------------- one frame
 let last = performance.now(), T = 0, saveT = 0, birdT = 20;
@@ -398,6 +409,8 @@ $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen()
 $('more').onclick = () => { $('set').hidden = !$('set').hidden; $('more').setAttribute('aria-expanded', !$('set').hidden); document.body.classList.toggle('open', !$('set').hidden); wake(); };
 function goTo() { const m = +$('hour').value, v = $('date').value.split('-').map(Number); if (v.length < 3 || !v[0]) return; dayRun = null; $('day').classList.remove('on'); shift = new Date(v[0], v[1] - 1, v[2], m / 60 | 0, m % 60) - Date.now(); dirty = true; }
 $('hour').oninput = goTo; $('date').onchange = goTo;
+$('here').onclick = () => { const no = () => say('Your position isn’t available here. Type it in instead.'); if (!navigator.geolocation) return no(); navigator.geolocation.getCurrentPosition(p => { cfg.lat = $('lat').value = Math.round(p.coords.latitude * 10) / 10; cfg.lon = $('lon').value = Math.round(p.coords.longitude * 10) / 10; saveCfg(); dirty = true; getWeather(); say('Place set.'); }, no, { timeout: 20000, maximumAge: 36e5 }); };
+if (app) { $('wallbtn').hidden = false; $('full').hidden = true; $('wallbtn').onclick = () => app.setWallpaper(); }
 $('live').onclick = () => { shift = 0; dayRun = null; dirty = true; $('day').classList.remove('on'); info(); };
 $('wx').value = PRE[cfg.wx] ? cfg.wx : 'auto'; $('wx').onchange = e => { cfg.wx = e.target.value; saveCfg(); dirty = true; info(); };
 for (const k of ['lat', 'lon']) { $(k).value = cfg[k]; $(k).onchange = e => { const v = clamp(+e.target.value, +e.target.min, +e.target.max); if (e.target.value === '') return; cfg[k] = e.target.value = v; saveCfg(); dirty = true; getWeather(); }; }
@@ -412,9 +425,9 @@ window.livelyPropertyListener = (name, v) => {
 };
 if (Q.has('at')) { const t = new Date(Q.get('at')); if (!isNaN(t)) shift = t - Date.now(); }
 addEventListener('resize', size); addEventListener('pagehide', () => { mem.t = Date.now(); store('mem', mem); });
-let lock; const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then(l => lock = l, () => {}); }; document.addEventListener('visibilitychange', awake); awake();
-size(); info(); getWeather(); setInterval(getWeather, 15 * 60000); if (Q.has('mic')) useMic();
-let prev = 0; const step = calm ? 1000 : 31; const loop = t => { requestAnimationFrame(loop); if (t - prev < step) return; prev = t; frame(t); }; requestAnimationFrame(loop);
+let lock; const awake = () => { if (!document.hidden && (!wall || Q.has('awake'))) navigator.wakeLock?.request('screen').then(l => lock = l, () => {}); }; document.addEventListener('visibilitychange', awake); awake();
+size(); info(); getWeather(); setInterval(() => { if (!paused) getWeather(); }, 15 * 60000); if (Q.has('mic')) useMic();
+let prev = 0; const step = calm ? 1000 : Q.has('fps') ? 1000 / clamp(+Q.get('fps') || 30, 5, 60) - 2 : 31; const loop = t => { requestAnimationFrame(loop); if (paused || t - prev < step) return; prev = t; frame(t); }; requestAnimationFrame(loop);
 }
 </script>
 </body>
