@@ -1,0 +1,6 @@
+{
+  "lat": { "type": "textbox", "text": "Latitude", "value": "57.7" },
+  "lon": { "type": "textbox", "text": "Longitude", "value": "12.0" },
+  "weather": { "type": "dropdown", "text": "Weather", "value": 0, "items": ["Real weather", "Clear", "Cloudy", "Rain", "Snow", "Fog"] },
+  "sens": { "type": "slider", "text": "How strongly it answers sound (%)", "min": 0, "max": 200, "step": 5, "value": 100 }
+}
