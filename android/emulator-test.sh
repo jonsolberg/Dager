@@ -17,7 +17,8 @@ PY
 }
 adb shell am start -W -n $PKG/.MainActivity; sleep 12
 adb shell input tap 500 900; sleep 1; shot 1-app
-tap '^Set as wallpaper'; sleep 12; shot 2-preview
+adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT $PKG/.DagerWallpaper
+sleep 12; shot 2-preview
 tap 'set wallpaper|^apply|^done'; sleep 3; shot 3-choose
 tap 'home screen and lock|home and lock|^home screen'; sleep 5
 adb shell input keyevent HOME; sleep 8; shot 4-home
@@ -28,4 +29,5 @@ echo "seen: $(adb shell top -b -n 1 -d 5 | grep -E 'dager|sandboxed' | head -3)"
 adb shell am start -W -a android.settings.SETTINGS; sleep 8
 echo "hidden: $(adb shell top -b -n 2 -d 5 | grep -E 'dager|sandboxed' | tail -3)" >> shots/wallpaper.txt
 adb logcat -d > shots/logcat.txt; grep -E "FATAL|AndroidRuntime|chromium.*(Error|error)" shots/logcat.txt > shots/problems.txt || true
+cp app/build/outputs/apk/release/app-release.apk shots/Dager-test.apk
 exit 0

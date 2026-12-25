@@ -70,6 +70,16 @@ jobs:
         with:
           name: shots
           path: android/shots/
+      - name: Put the emulator pictures on the ci-screenshots branch
+        if: (inputs.emulator || github.ref == 'refs/heads/android') && !cancelled()
+        run: |
+          cd shots
+          git init -q -b ci-screenshots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Emulator pictures for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots
       - name: Release
         if: github.ref == 'refs/heads/main' && env.SIGNING_KEYSTORE != ''
         env:
