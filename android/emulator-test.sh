@@ -2,7 +2,7 @@
 # On an emulator: starts the app, sets the wallpaper through Android's own screens, and takes pictures.
 set -x
 mkdir -p shots; PKG=se.jonsolberg.dager
-sleep 20; adb install -r app/build/outputs/apk/release/app-release.apk; adb logcat -c
+sleep 75; adb install -r app/build/outputs/apk/release/app-release.apk; adb logcat -c
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 tap() { # the first thing on screen whose text matches
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml "shots/ui.xml" >/dev/null
@@ -22,7 +22,7 @@ adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn andr
 sleep 12; shot 2-preview
 tap 'set wallpaper|^apply|^done'; sleep 3; shot 3-choose
 tap 'home screen and lock|home and lock|^home screen'; sleep 5
-adb shell input keyevent HOME; sleep 8; shot 4-home
+adb shell input keyevent HOME; sleep 8; shot 4-home; sleep 25; shot 4b-home
 adb shell dumpsys wallpaper | grep -iE "mWallpaperComponent|dager" | head -5 | tee shots/wallpaper.txt
 # a setting changed in the app has to reach the wallpaper
 adb shell am start -W -n $PKG/.MainActivity; sleep 3
