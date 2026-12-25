@@ -7,13 +7,13 @@ A living picture for your screen: a red cottage by a lake, under the real sun, m
 
 ## Use
 
-Download [`index.html`](index.html) and open it in Chrome, Edge or Firefox. There is nothing to install.
+**[Open Dager](https://jonsolberg.github.io/dager/)** in Chrome, Edge or Firefox, on a computer or phone. Or download [`index.html`](index.html) and open it from disk.
 
 - **Sound:** microphone, computer sound, a music file or the built-in tune. Sound is only measured, never recorded or sent.
 - **Watch a day** runs 24 hours in a minute.
 - **Settings:** place, date, time and weather.
 
-For a wallpaper app or a wall screen, add options to the address: `index.html?wallpaper&mic&lat=57.7&lon=12`.
+For a wallpaper app or a wall screen, add options to the address: `https://jonsolberg.github.io/dager/?wallpaper&mic&lat=57.7&lon=12`.
 
 ## Credits
 
