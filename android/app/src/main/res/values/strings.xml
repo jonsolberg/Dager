@@ -2,8 +2,12 @@
 <resources>
     <string name="app_name">Dager</string>
     <string name="description">A cottage by a lake, under the real sun, moon and weather.</string>
-    <string name="no_picker">The phone\'s wallpaper screen is missing</string>
-    <string name="no_picker_text">Android only lets its own wallpaper screen set a live wallpaper, and Dager found none on this phone. Some Samsung phones have it switched off. Try installing Google Wallpapers, then tap Set as wallpaper again.</string>
-    <string name="get_google">Google Wallpapers</string>
-    <string name="copy">Copy details</string>
+    <string name="set_as">Set as wallpaper</string>
+    <string name="moving">Moving picture</string>
+    <string name="still_home">Still picture, home screen</string>
+    <string name="still_both">Still picture, home and lock screen</string>
+    <string name="still_stop">Stop updating the still picture</string>
+    <string name="still_started">Drawing the picture. It is updated about every half hour.</string>
+    <string name="no_picker">No moving wallpapers here</string>
+    <string name="no_picker_text">Android only lets its own wallpaper screen set a moving wallpaper, and this phone has none. Some Samsung phones have it switched off.\n\nDager can set still pictures instead. They follow the light and weather, and are updated about every half hour.</string>
 </resources>

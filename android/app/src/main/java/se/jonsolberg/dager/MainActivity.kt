@@ -10,8 +10,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -28,6 +26,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.widget.Toast
 import org.json.JSONObject
 
 /** The picture in full screen with its controls, and the way to set it as wallpaper. */
@@ -111,6 +110,7 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); web.onResume() }
     override fun onPause() { web.onPause(); super.onPause() }
+    override fun onStop() { super.onStop(); if (StillPicture.on(this)) StillPicture.now(this) } // with any new settings
     override fun onDestroy() { web.destroy(); super.onDestroy() }
 
     private inner class Bridge {
@@ -123,45 +123,48 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setWallpaper() = runOnUiThread { chooseWallpaper() }
     }
 
+    /** Android's own live wallpaper, or still pictures for phones that won't have one. */
+    private fun chooseWallpaper() {
+        val items = mutableListOf<Pair<Int, () -> Unit>>(
+            R.string.moving to { setMoving() },
+            R.string.still_home to { setStill(lock = false) },
+            R.string.still_both to { setStill(lock = true) },
+        )
+        if (StillPicture.on(this)) items += R.string.still_stop to { StillPicture.stop(this) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.set_as)
+            .setItems(items.map { getString(it.first) }.toTypedArray()) { _, n -> items[n].second() }
+            .show()
+    }
+
+    private fun setStill(lock: Boolean) {
+        StillPicture.start(this, lock)
+        Toast.makeText(this, R.string.still_started, Toast.LENGTH_LONG).show()
+    }
+
     /**
      * Only Android's own screens may set a live wallpaper, and phones differ in which of them they have.
-     * Samsung's One UI 8.5, for one, comes with the usual one switched off.
+     * Samsung's One UI 8.5, for one, seems to come with the usual one switched off.
      */
-    private fun chooseWallpaper() {
+    private fun setMoving() {
         val me = ComponentName(this, DagerWallpaper::class.java)
         fun direct() = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, me)
         val ways = listOf(
             direct().setPackage(PICKER),
             direct().setClassName(PICKER, "$PICKER.LiveWallpaperChange"),
-            direct().setPackage(GOOGLE),
             direct(),
             Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER),
-            Intent().setClassName(PICKER, "$PICKER.LiveWallpaperActivity"),
         )
-        if (ways.none { open(it) }) explain()
-    }
-
-    private fun state(pkg: String): String = try {
-        val i = packageManager.getApplicationInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS)
-        if (i.enabled) "on" else "switched off"
-    } catch (_: PackageManager.NameNotFoundException) { "missing" }
-
-    private fun explain() {
-        val facts = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
-            "Live wallpaper picker: ${state(PICKER)}\nGoogle Wallpapers: ${state(GOOGLE)}"
+        if (ways.any { open(it) }) { StillPicture.stop(this); return }
         AlertDialog.Builder(this)
             .setTitle(R.string.no_picker)
-            .setMessage(getString(R.string.no_picker_text) + "\n\n" + facts)
-            .setPositiveButton(R.string.get_google) { _, _ -> open(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$GOOGLE"))) }
-            .setNeutralButton(R.string.copy) { _, _ ->
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Dager", facts))
-            }
+            .setMessage(R.string.no_picker_text)
+            .setPositiveButton(R.string.still_home) { _, _ -> setStill(lock = false) }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
     private companion object {
         const val PICKER = "com.android.wallpaper.livepicker"
-        const val GOOGLE = "com.google.android.apps.wallpaper"
     }
 }
