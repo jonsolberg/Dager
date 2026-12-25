@@ -2,5 +2,8 @@
 <resources>
     <string name="app_name">Dager</string>
     <string name="description">A cottage by a lake, under the real sun, moon and weather.</string>
-    <string name="no_wallpaper">This phone has no live wallpapers.</string>
+    <string name="no_picker">The phone\'s wallpaper screen is missing</string>
+    <string name="no_picker_text">Android only lets its own wallpaper screen set a live wallpaper, and Dager found none on this phone. Some Samsung phones have it switched off. Try installing Google Wallpapers, then tap Set as wallpaper again.</string>
+    <string name="get_google">Google Wallpapers</string>
+    <string name="copy">Copy details</string>
 </resources>

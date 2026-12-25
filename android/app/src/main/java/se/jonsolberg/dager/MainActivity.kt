@@ -7,8 +7,11 @@ package se.jonsolberg.dager
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -25,7 +28,6 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import android.widget.Toast
 import org.json.JSONObject
 
 /** The picture in full screen with its controls, and the way to set it as wallpaper. */
@@ -69,7 +71,8 @@ class MainActivity : Activity() {
         web.loadUrl(Picture.ADDRESS)
     }
 
-    private fun open(i: Intent): Boolean = try { startActivity(i); true } catch (_: ActivityNotFoundException) { false }
+    private fun open(i: Intent): Boolean = try { startActivity(i); true }
+        catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
 
     private fun withPermission(code: Int, name: String, then: (Boolean) -> Unit) {
         if (checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED) { then(true); return }
@@ -117,11 +120,48 @@ class MainActivity : Activity() {
             Picture.settings(this@MainActivity).edit().putString("cfg", ok.toString()).apply()
         }
 
-        @JavascriptInterface fun setWallpaper() = runOnUiThread {
-            val direct = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this@MainActivity, DagerWallpaper::class.java))
-            if (!open(direct) && !open(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)))
-                Toast.makeText(this@MainActivity, R.string.no_wallpaper, Toast.LENGTH_LONG).show()
-        }
+        @JavascriptInterface fun setWallpaper() = runOnUiThread { chooseWallpaper() }
+    }
+
+    /**
+     * Only Android's own screens may set a live wallpaper, and phones differ in which of them they have.
+     * Samsung's One UI 8.5, for one, comes with the usual one switched off.
+     */
+    private fun chooseWallpaper() {
+        val me = ComponentName(this, DagerWallpaper::class.java)
+        fun direct() = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, me)
+        val ways = listOf(
+            direct().setPackage(PICKER),
+            direct().setClassName(PICKER, "$PICKER.LiveWallpaperChange"),
+            direct().setPackage(GOOGLE),
+            direct(),
+            Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER),
+            Intent().setClassName(PICKER, "$PICKER.LiveWallpaperActivity"),
+        )
+        if (ways.none { open(it) }) explain()
+    }
+
+    private fun state(pkg: String): String = try {
+        val i = packageManager.getApplicationInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS)
+        if (i.enabled) "on" else "switched off"
+    } catch (_: PackageManager.NameNotFoundException) { "missing" }
+
+    private fun explain() {
+        val facts = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
+            "Live wallpaper picker: ${state(PICKER)}\nGoogle Wallpapers: ${state(GOOGLE)}"
+        AlertDialog.Builder(this)
+            .setTitle(R.string.no_picker)
+            .setMessage(getString(R.string.no_picker_text) + "\n\n" + facts)
+            .setPositiveButton(R.string.get_google) { _, _ -> open(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$GOOGLE"))) }
+            .setNeutralButton(R.string.copy) { _, _ ->
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Dager", facts))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private companion object {
+        const val PICKER = "com.android.wallpaper.livepicker"
+        const val GOOGLE = "com.google.android.apps.wallpaper"
     }
 }

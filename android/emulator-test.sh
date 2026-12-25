@@ -34,6 +34,10 @@ sleep 4; adb exec-out screencap -p > shots/5-home-later.png
 echo "seen: $(adb shell top -b -n 1 -d 5 | grep -E 'dager|sandboxed' | head -3)" >> shots/wallpaper.txt
 adb shell am start -W -a android.settings.SETTINGS; sleep 8
 echo "hidden: $(adb shell top -b -n 2 -d 5 | grep -E 'dager|sandboxed' | tail -3)" >> shots/wallpaper.txt
+# a phone without the wallpaper screens gets an explanation
+adb shell pm disable-user --user 0 com.android.wallpaper.livepicker; adb shell pm disable-user --user 0 com.google.android.apps.wallpaper
+adb shell am start -W -n $PKG/.MainActivity; sleep 3; adb shell input tap 540 300; sleep 1
+adb shell input tap 803 2290; sleep 2; adb shell input tap 540 300; sleep 1; adb shell input tap 588 2290; sleep 3; shot 9-no-picker
 adb logcat -d > shots/logcat.txt; grep -E "FATAL|AndroidRuntime|chromium.*(Error|error)" shots/logcat.txt > shots/problems.txt || true
 cp app/build/outputs/apk/release/app-release.apk shots/Dager-test.apk
 exit 0
