@@ -1,0 +1,20 @@
+  mWallpaperComponent=ComponentInfo{se.jonsolberg.dager/se.jonsolberg.dager.DagerWallpaper}
+    mInfo.component=ComponentInfo{se.jonsolberg.dager/se.jonsolberg.dager.DagerWallpaper}
+  mWallpaperComponent=ComponentInfo{com.android.systemui/com.android.systemui.wallpapers.ImageWallpaper}
+pid 5743
+seen:  5743 u0_a192      20   0  30G 215M 157M S  3.8   8.6   0:13.05 se.jonsolberg.dager
+ 5813 u0_i9000     20   0 231G 194M 125M S  0.0   7.8   0:04.97 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+hidden:  5743 u0_a192      20   0  30G 215M 157M S  0.0   8.6   0:13.06 se.jonsolberg.dager
+ 5813 u0_i9000     20   0 231G 184M 121M S  0.0   7.4   0:05.00 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+ 5743 u0_a192      20   0  30G 215M 157M S  0.0   8.6   0:13.06 se.jonsolberg.dager
+  mWallpaperComponent=ComponentInfo{com.android.systemui/com.android.systemui.wallpapers.ImageWallpaper}
+  mWallpaperComponent=ComponentInfo{com.android.systemui/com.android.systemui.wallpapers.ImageWallpaper}
+app before the job: []
+      PERIODIC: interval=+30m0s0ms flex=+30m0s0ms
+      PERSISTED
+        PERIODIC: interval=+30m0s0ms flex=+30m0s0ms
+--------- beginning of main
+12-25 01:14:30.725  6544  6717 I Dager   : still picture set, 1080 x 2400
+12-25 01:14:37.699  6544  6775 I Dager   : still picture unchanged (0.00)
+12-25 01:14:44.255  6544  6781 I Dager   : still picture unchanged (0.37)
+12-25 01:15:00.492  6801  6905 I Dager   : still picture unchanged (0.01)
