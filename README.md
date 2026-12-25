@@ -13,9 +13,24 @@ A living picture for your screen: a red cottage by a lake, under the real sun, m
 - **Watch a day** runs 24 hours in a minute.
 - **Settings:** place, date, time and weather.
 
-**Windows wallpaper:** drag [Dager-Lively.zip](https://jonsolberg.github.io/Dager/Dager-Lively.zip) into [Lively Wallpaper](https://github.com/rocksdanister/lively). It follows the sound the PC plays. Set your place under Customise.
+## Windows wallpaper
 
-For other wallpaper apps or a wall screen, add options to the address: `https://jonsolberg.github.io/Dager/?wallpaper&mic&lat=57.7&lon=12`.
+1. Install [Lively Wallpaper](https://github.com/rocksdanister/lively) (free).
+2. Download [Dager-Lively.zip](https://jonsolberg.github.io/Dager/Dager-Lively.zip) and drag it into Lively's window. Don't unzip it.
+3. Click Dager in the library to set it as the background.
+4. Open **Customise** on the wallpaper to set your latitude and longitude, the weather and how strongly it answers sound.
+
+It follows whatever the PC plays; no microphone is needed.
+
+## Other screens
+
+Add options to the address for a wall screen or another wallpaper app:
+`https://jonsolberg.github.io/Dager/?wallpaper&mic&lat=57.7&lon=12`
+
+- `wallpaper` hides the buttons
+- `mic` starts the microphone
+- `lat` and `lon` set the place
+- `weather` is `auto`, `clear`, `cloud`, `rain`, `snow` or `fog`
 
 ## Credits
 
