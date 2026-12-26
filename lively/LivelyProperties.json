@@ -1,6 +1,8 @@
 {
-  "lat": { "type": "textbox", "text": "Latitude", "value": "57.7" },
-  "lon": { "type": "textbox", "text": "Longitude", "value": "12.0" },
-  "weather": { "type": "dropdown", "text": "Weather", "value": 0, "items": ["Real weather", "Clear", "Cloudy", "Rain", "Snow", "Fog"] },
-  "sens": { "type": "slider", "text": "How strongly it answers sound (%)", "min": 0, "max": 200, "step": 5, "value": 100 }
+  "age": {"type": "dropdown", "text": "Age", "value": 0, "items": ["Changes by itself", "Forest", "Hunters’ camp", "Stone Age hut", "The first farmers", "Bronze Age", "Iron Age", "Viking Age", "Middle Ages", "Turf-roofed croft", "Red cottage", "A home of one’s own", "The villa years", "Today"]},
+  "pace": {"type": "dropdown", "text": "From forest to today in", "value": 2, "items": ["A day", "A week", "A month", "A year"]},
+  "lat": {"type": "textbox", "text": "Latitude", "value": "57.7"},
+  "lon": {"type": "textbox", "text": "Longitude", "value": "12.0"},
+  "weather": {"type": "dropdown", "text": "Weather", "value": 0, "items": ["Real weather", "Clear", "Cloudy", "Rain", "Snow", "Fog"]},
+  "sens": {"type": "slider", "text": "How strongly it answers sound (%)", "min": 0, "max": 200, "step": 5, "value": 100}
 }

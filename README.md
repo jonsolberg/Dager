@@ -1,7 +1,8 @@
 # Dager
 
-A living picture for your screen: a red cottage by a lake, under the real sun, moon and weather. It listens to music, and the water, lights and colours answer.
+A living picture for your screen: a lake under the real sun, moon and weather, where people settle and change the land over 11,600 years. It listens to music, and the water, lights and colours answer.
 
+![Six of the thirteen ages: Stone Age hut, Bronze Age longhouse, Viking hall, turf-roofed croft, red cottage and a house of today](docs/ages.webp)
 ![Dager at sunset](docs/sunset.webp)
 ![Dager on a winter night, with music](docs/night.webp)
 
@@ -10,15 +11,22 @@ A living picture for your screen: a red cottage by a lake, under the real sun, m
 **[Open Dager](https://jonsolberg.github.io/Dager/)** in Chrome, Edge or Firefox, on a computer or phone. Or download [`index.html`](index.html) and open it from disk.
 
 - **Sound:** microphone, computer sound, a music file or the built-in tune. Sound is only measured, never recorded or sent.
+- **Watch the history** runs all thirteen ages in four minutes.
 - **Watch a day** runs 24 hours in a minute.
-- **Settings:** place, date, time and weather.
+- **Settings:** age, pace, place, date, time and weather.
+
+## The ages
+
+It starts as an empty forest. Someone fells a few trees, lights a fire and puts up a tent, and it goes on from there to a house with solar panels. The change is slow: a month from forest to today, starting over on the 1st. Choose a day, a week or a year instead, or stay in one age.
+
+The buildings follow what has been found in western Sweden: skin tents, sunken huts, two- and three-aisled longhouses, a bowed Viking hall, log houses with turf roofs, the red cottage, a 1930s home, a 1970s villa. The forest follows too: birch and pine first, then oak and lime, and spruce only in the last thousand years. Details are simplified, and what stood above ground in the oldest houses is always a reconstruction.
 
 ## Windows wallpaper
 
 1. Install [Lively Wallpaper](https://github.com/rocksdanister/lively) (free).
 2. Download [Dager-Lively.zip](https://jonsolberg.github.io/Dager/Dager-Lively.zip) and drag it into Lively's window. Don't unzip it.
 3. Click Dager in the library to set it as the background.
-4. Open **Customise** on the wallpaper to set your latitude and longitude, the weather and how strongly it answers sound.
+4. Open **Customise** on the wallpaper to choose the age and pace, and to set your latitude and longitude, the weather and how strongly it answers sound.
 
 It follows whatever the PC plays; no microphone is needed.
 
@@ -50,6 +58,8 @@ Add options to the address for a wall screen or another wallpaper app:
 - `mic` starts the microphone
 - `lat` and `lon` set the place
 - `weather` is `auto`, `clear`, `cloud`, `rain`, `snow` or `fog`
+- `age` is `auto`, `forest`, `camp`, `hut`, `farmers`, `bronze`, `iron`, `viking`, `medieval`, `croft`, `red`, `own`, `villa` or `today`
+- `pace` is `day`, `week`, `month` or `year`
 
 ## Credits
 

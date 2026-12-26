@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dager living wallpaper</title>
-<meta name="description" content="A living wallpaper for your screen: a red cottage by a lake, under the real sun, moon and weather. It listens to music, and the water, lights and colours answer.">
+<meta name="description" content="A living wallpaper for your screen: a lake where people clear the forest, light a fire and build, from the Stone Age to today, under the real sun, moon and weather. It answers music.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--ink:#f4f1e8;--panel:rgba(14,20,30,.86)}
@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .idle{cursor:none}
 header{position:fixed;left:max(20px,3vw);top:max(16px,3vh);text-shadow:0 1px 8px rgba(0,0,0,.55)}
 h1{font-size:clamp(30px,4vw,44px);line-height:1;margin:0;font-weight:500}
-header p{margin:6px 0 0;font-size:16px}
+header p{margin:6px 0 0;font-size:16px}#age{font-size:20px}#age+p{margin-top:2px}
 nav{position:fixed;left:0;right:0;bottom:max(14px,2.5vh);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}
 button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:4px;min-height:44px;padding:0 16px;cursor:pointer}
 button:hover{background:#26374a}
@@ -41,19 +41,24 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="A red cottage by a lake, lit by the real sun and moon"></canvas>
-<header class="ui"><h1>Dager</h1><p id="now"></p></header>
+<canvas id="c" role="img" aria-label="A lake with people living beside it, lit by the real sun and moon"></canvas>
+<header class="ui"><h1>Dager</h1><p id="age"></p><p id="now"></p></header>
 <nav class="ui">
   <button id="mic">Microphone</button>
   <button id="pc">Computer sound</button>
   <button id="file">Music file</button>
   <button id="tune">Built-in tune</button>
   <button id="day">Watch a day</button>
+  <button id="hist">Watch the history</button>
   <button id="wallbtn" hidden>Set as wallpaper</button>
   <button id="full">Full screen</button>
   <button id="more" aria-expanded="false">Settings</button>
 </nav>
 <section id="set" class="ui" hidden>
+  <label for="agesel">Age</label>
+  <select id="agesel"><option value="auto">Changes by itself</option></select>
+  <div id="pacebox"><label for="pace">From forest to today in</label>
+  <select id="pace"><option value="day">A day</option><option value="week">A week</option><option value="month">A month</option><option value="year">A year</option></select></div>
   <label for="hour">Time of day</label>
   <input id="hour" type="range" min="0" max="1439" step="1">
   <div class="two">
@@ -86,9 +91,10 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t *
 
 // ---------------------------------------------------------------- settings, and what the picture remembers
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('dager-' + k)); localStorage.setItem('dager-' + k, JSON.stringify(v)); } catch (e) { return null; } };
-const cfg = Object.assign({ lat: 57.7, lon: 12, sens: 1, wx: 'auto' }, store('cfg'));
+const cfg = Object.assign({ lat: 57.7, lon: 12, sens: 1, wx: 'auto', age: 'auto', pace: 'month' }, store('cfg'));
 for (const k of ['lat', 'lon', 'sens']) if (Q.has(k) && isFinite(+Q.get(k))) cfg[k] = +Q.get(k);
 if (Q.has('weather')) cfg.wx = Q.get('weather');
+for (const k of ['age', 'pace']) if (Q.has(k)) cfg[k] = Q.get(k);
 const mem = Object.assign({ stars: 0, bend: 0, t: Date.now() }, store('mem'));
 { const days = Math.max(0, (Date.now() - mem.t) / 864e5); mem.stars *= Math.pow(.97, days); mem.bend *= Math.pow(.9, days); mem.t = Date.now(); }
 const app = window.DagerApp || null; // the Android app
@@ -96,7 +102,10 @@ const saveCfg = () => { store('cfg', cfg); if (app) app.changed(JSON.stringify(c
 
 // ---------------------------------------------------------------- time: now, a chosen moment, or a whole day in a minute
 let shift = 0, dayRun = null;
-const when = () => dayRun ? new Date(dayRun.from + (performance.now() - dayRun.t0) / 60000 * 864e5) : new Date(Date.now() + shift);
+const when = () => histRun ? histTime() : dayRun ? new Date(dayRun.from + (performance.now() - dayRun.t0) / 60000 * 864e5) : new Date(Date.now() + shift);
+
+// watching the whole history: each age is one day, from April to October
+const histTime = () => { const x = (performance.now() - histRun) / 1000 / HIST, d = new Date(new Date().getFullYear(), 3, 20 + (x | 0) * 14); return new Date(+d + (3 + (x % 1) * 24) * 36e5); };
 
 // ---------------------------------------------------------------- sun and moon (low-precision almanac formulas)
 function horizontal(ra, dec, d) {
@@ -134,7 +143,7 @@ async function getWeather() {
   info();
 }
 const PRE = { clear: { cloud: .08, wind: 2 }, cloud: { cloud: .85, wind: 4 }, rain: { cloud: .95, rain: .8, wind: 6 }, snow: { cloud: .8, snow: .8, wind: 2, ground: 1 }, fog: { cloud: .5, fog: 1, wind: .6 } };
-const target = () => PRE[cfg.wx] ? Object.assign({ cloud: .2, rain: 0, snow: 0, fog: 0, wind: 2, ground: 0 }, PRE[cfg.wx]) : real;
+const target = () => histRun ? { cloud: .3, rain: 0, snow: 0, fog: 0, wind: 3, ground: 0 } : PRE[cfg.wx] ? Object.assign({ cloud: .2, rain: 0, snow: 0, fog: 0, wind: 2, ground: 0 }, PRE[cfg.wx]) : real;
 
 // ---------------------------------------------------------------- sound
 const snd = { bass: 0, mid: 0, high: 0, level: 0, hue: 210, sat: 0, on: null };
@@ -247,37 +256,39 @@ function spruce(c, x, y, h, col, snow, rnd, lean = 0) {
 }
 function season(d) { const m = d.getMonth() + d.getDate() / 31; return cfg.lat < 0 ? (m + 6) % 12 : m; }
 function leaf(m) { return m < 3.9 || m > 10.3 ? null : m < 5 ? [148, 186, 84] : m < 8.4 ? [74, 122, 62] : m < 9.2 ? blend([74, 122, 62], [222, 168, 52], (m - 8.4) / .8) : [214, 140, 44]; }
-function drawLand(P, d, alt) {
-  const c = lg, m = season(d), rnd = rng(21), snow = wx.ground, white = blend([26, 36, 60], [236, 242, 248], P.day), day = P.day; c.clearRect(0, 0, W, hz);
+function drawLand(P, d, alt, h) {
+  const c = lg, m = season(d), rnd = rng(21), snow = wx.ground, white = blend([26, 36, 60], [236, 242, 248], P.day), day = P.day, year = yearOf(h), open = along(h, 'hills'), mixw = woods(year), lf = leaf(m); c.clearRect(0, 0, W, hz);
   for (let L = 0; L < 4; L++) { // hills, far to near
     const t = L / 3, col = blend(P.far, blend(P.near, [40, 78, 50], .3 * day), t * .78), base = hz - (30 - L * 8.2) * U * .72, amp = (8.5 - L * 1.7) * U;
     c.beginPath(); c.moveTo(0, hz); for (let x = 0; x <= W + 6; x += 5) c.lineTo(x, base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp); c.lineTo(W, hz); c.closePath();
     const gr = c.createLinearGradient(0, base - amp, 0, hz); gr.addColorStop(0, rgb(blend(col, white, snow * .55))); gr.addColorStop(1, rgb(blend(blend(col, P.hor, .42 - t * .28), white, snow * .3))); c.fillStyle = gr; c.fill();
-    if (L > 0) { const n = W / (U * (2.6 - L * .4)) | 0; for (let i = 0; i < n; i++) { const x = (i + rnd()) / n * W, y = base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp, h = (1.8 + rnd() * 2.2) * U * (.55 + L * .42); spruce(c, x, y + h * .15, h, rgb(blend(col, P.near, .35)), snow > .3 && L > 1 ? rgb(white, .5) : null, rnd); } }
+    if (L > 1 && open < .92) { c.save(); c.clip(); for (let i = 0; i < 7; i++) { const r = rng(900 + i * 7 + L), x = (i + r()) / 7 * W, y = base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp + (1.6 + r() * 2.5) * U, k = blend(col, (r() < .5 || m > 7 && m < 9) && year > -3000 ? [206, 184, 104] : [138, 164, 92], .5 * mix(.25, 1, day)); c.fillStyle = rgb(blend(k, white, snow * .8), clamp((1 - open) * 2)); c.beginPath(); c.ellipse(x, y, (7 + r() * 9) * U, (.9 + r() * .7) * U, (r() - .5) * .16, 0, TAU); c.fill(); } c.restore(); }
+    if (L > 0) { const n = W / (U * (1.75 - L * .2)) | 0; for (let i = 0; i < n; i++) { const r = rng(L * 1000 + i), x = (i + r()) / n * W, ht = (1.8 + r() * 2.2) * U * (.55 + L * .42), keep = clamp((open - r()) * 14 + .5), [kind, g1] = kindOf(r(), mixw), y = base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp, q = Math.min(keep, g1); if (q < .08 || L === 3 && year > 1100 && Math.abs(x - W * .8 - 2.5 * U) < 6 * U) continue; hillTree(c, kind, x, y + ht * .2, ht * mix(.4, 1, q), blend(col, P.near, .35), lf, snow > .3 && L > 1 ? rgb(white, .5) : null, r); } }
+    if (L === 3 && year > 1130) church({ c, sh: (v, k = 1) => rgb(v.map(q => q * k * mix(.24, .96, day))), roof: v => rgb(snow > .3 ? white : v.map(q => q * mix(.2, 1, day))), dark: alt < -1 && d.getHours() > 15 && d.getHours() < 21 && year > 1500 }, W * .8, base - ridge(.8, 3.1 + L * 2.4, 1 + L * .35) * amp + .3 * U, .62 * U * smooth(1130, 1180, year), year);
+    if (L === 2 && year > 1920 && alt < 0) { const r = rng(4242); for (let i = 0; i < 16; i++) { const x = r() * W, on = (year - 1920) / 90 > r(); if (on) { c.fillStyle = 'rgba(255,206,130,.85)'; c.fillRect(x, base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp + (1 + r() * 4) * U, .34 * U, .3 * U); } } }
   }
-  // the headland with the cottage
+  // the headland, where people come to live
   const cx = W * (W > H ? .33 : .42), dark = blend(P.near, [34, 58, 34], .4 * day), grass = blend(blend(dark, leaf(m) || [112, 104, 70], .5 * day), white, snow * .85);
   const top = x => hz - 5.2 * U * Math.exp(-Math.pow((x - cx) / (25 * U), 4)) * (1 + .1 * Math.sin(x / U * .3));
-  for (let i = 0; i < 17; i++) { const x = cx + (-22 + 44 * (i / 16)) * U + rnd() * 2 * U, h = (13 + rnd() * 12) * U; if (Math.abs(x - cx + 1 * U) < 5 * U && i % 2) continue; spruce(c, x, top(x) + U, h, rgb(blend(dark, P.near, .55)), snow > .3 ? rgb(white, .8) : null, rnd, mem.bend * .06); }
+  const now = along(h, 'trees'), felling = h.i > 0 && AGES[h.i - 1].trees > AGES[h.i].trees, stumps = [];
+  for (const s of SLOTS) {
+    const x = cx + s.x * U, left = now - s.o, [kind, g1] = kindOf(s.r, mixw), ht = s.h * U * (kind === 2 ? .86 : kind === 0 ? .88 : 1), r = rng(500 + s.x * 40 | 0), col = blend(dark, P.near, .55), y = top(x) + U;
+    if (left < 0) { if (felling && left > -.02) { c.save(); c.translate(x, y); c.rotate((s.x < 0 ? -1 : 1) * Math.pow(left / -.02, 2) * 1.45); tree(c, kind, 0, 0, ht, col, lf, null, r, 0); c.restore(); } else if (h.i < 4 && left > -.35) stumps.push(x); continue; }
+    tree(c, kind, x, y, ht * g1 * (felling || h.i === 0 ? 1 : clamp(left / .06, .2, 1)), col, lf, snow > .3 ? rgb(white, .8) : null, r, mem.bend * .06);
+  }
   c.beginPath(); c.moveTo(cx - 36 * U, hz); for (let x = cx - 36 * U; x <= cx + 36 * U; x += 3) c.lineTo(x, top(x)); c.lineTo(cx + 36 * U, hz); c.closePath();
   const gg = c.createLinearGradient(0, hz - 5 * U, 0, hz); gg.addColorStop(0, rgb(grass)); gg.addColorStop(1, rgb(blend(grass, P.near, .75))); c.fillStyle = gg; c.fill();
-  // cottage: falu red, white corners
-  const light = mix(.17 + P.near[2] / 255 * .5, 1, day) * (1 - wx.cloud * .22), sh = (r, k = 1) => rgb(r.map(v => v * light * k)), u = U, x0 = cx - 6.5 * u, y0 = hz - 4.6 * u, w = 13 * u, h = 5.6 * u;
-  const hr = d.getHours() + d.getMinutes() / 60, lit = alt < 1.5 && (hr >= 15 && hr < 23.4 || hr >= 5.8 && hr < 10), glass = lit ? '#ffcf73' : rgb(blend(P.mid, [20, 26, 34], .5));
-  c.fillStyle = sh([158, 44, 34]); c.fillRect(x0, y0 - h, w, h); c.fillStyle = sh([120, 32, 26]); for (let i = 1; i < 18; i++) c.fillRect(x0 + w * i / 18, y0 - h, Math.max(1, u * .06), h);
-  c.fillStyle = sh([92, 90, 88]); c.fillRect(x0 - .2 * u, y0 - .3 * u, w + .4 * u, .9 * u);
-  c.fillStyle = sh([112, 58, 44]); c.fillRect(x0 + w * .62, y0 - h - 5.3 * u, 1.3 * u, 3.5 * u);
-  c.fillStyle = snow > .3 ? rgb(blend(white, [30, 40, 70], .12)) : sh([62, 56, 58]); c.beginPath(); c.moveTo(x0 - .9 * u, y0 - h + .3 * u); c.lineTo(x0 + 1.5 * u, y0 - h - 3.9 * u); c.lineTo(x0 + w - 1.5 * u, y0 - h - 3.9 * u); c.lineTo(x0 + w + .9 * u, y0 - h + .3 * u); c.closePath(); c.fill();
-  c.fillStyle = sh([238, 236, 226]); for (const x of [x0, x0 + w - .5 * u]) c.fillRect(x, y0 - h + .3 * u, .5 * u, h - .3 * u);
-  for (const x of [.13, .68]) { const wx0 = x0 + w * x, ww = 2.5 * u, wh = 2.6 * u, wy = y0 - h + 1.3 * u; c.fillStyle = sh([238, 236, 226]); c.fillRect(wx0 - .28 * u, wy - .28 * u, ww + .56 * u, wh + .56 * u); c.fillStyle = glass; c.fillRect(wx0, wy, ww, wh); c.fillStyle = sh([238, 236, 226]); c.fillRect(wx0 + ww / 2 - .1 * u, wy, .2 * u, wh); c.fillRect(wx0, wy + wh * .42, ww, .2 * u); }
-  c.fillStyle = sh([238, 236, 226]); c.fillRect(x0 + w * .42, y0 - 4.2 * u, 2.1 * u, 4.2 * u); c.fillStyle = sh([44, 74, 66]); c.fillRect(x0 + w * .42 + .25 * u, y0 - 3.95 * u, 1.6 * u, 3.95 * u);
-  if (lit) { c.globalCompositeOperation = 'lighter'; for (const x of [.23, .78]) { const q = c.createRadialGradient(x0 + w * x, y0 - 3 * u, 0, x0 + w * x, y0 - 3 * u, 9 * u); q.addColorStop(0, 'rgba(255,170,70,.34)'); q.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = q; c.fillRect(x0 - 10 * u, y0 - 13 * u, w + 20 * u, 18 * u); } c.globalCompositeOperation = 'source-over'; }
-  // jetty
-  c.fillStyle = sh([104, 88, 72]); c.fillRect(cx + 13 * u, hz - 1.5 * u, 15 * u, .55 * u); for (let i = 0; i < 4; i++) c.fillRect(cx + (17 + i * 3.4) * u, hz - 1.2 * u, .4 * u, 1.2 * u);
-  scene = { chim: [x0 + w * .62 + .65 * u, y0 - h - 5.3 * u], lit };
+  const lightK = mix(.17 + P.near[2] / 255 * .5, 1, day) * (1 - wx.cloud * .22), sh = (r, k = 1, a = 1) => rgb(r.map(v => v * lightK * k), a), u = U, hr = d.getHours() + d.getMinutes() / 60, lit = alt < 1.5 && (hr >= 15 && hr < 23.4 || hr >= 5.8 && hr < 10);
+  for (const x of stumps) { const y = top(x) + 1.3 * u; c.fillStyle = sh([104, 82, 60]); c.fillRect(x - .5 * u, y - .9 * u, u, u); c.fillStyle = sh([206, 176, 128]); c.beginPath(); c.ellipse(x, y - .9 * u, .5 * u, .2 * u, 0, 0, TAU); c.fill(); }
+  const E = { c, u, cx, y0: hz - 4.6 * u, sh, snow, lit, glass: lit ? '#ffcf73' : rgb(blend(P.mid, [20, 26, 34], .5)), sunUp: alt > -.8 && hr > 7, smoke: [], flag: null, turf: snow > .2 ? [120, 116, 84] : blend([128, 118, 78], lf || [112, 104, 70], .6),
+    roof: (v, a = 1, k = 1) => snow > .3 ? rgb(blend(blend(white, [30, 40, 70], .12), v.map(q => q * lightK * k), .12), a) : sh(v, k, a) };
+  yard(E, h, top);
+  const was = h.i > 1 ? HOMES[AGES[h.i - 1].id] : null, now2 = HOMES[AGES[h.i].id], build = h.i === 1 ? clamp((h.s - .36) / .22) : clamp((h.s - .12) / .4);
+  if (was && h.s < .12) was({ ...E, lit: false }, 1 - h.s / .12); else if (now2) now2(E, build);
+  scene = { smoke: E.smoke, lit, cx, build, flag: E.flag };
   drawFront(P, m, white, snow);
 }
-let scene = { chim: [0, 0], lit: false };
+let scene = { smoke: [], lit: false, cx: 0, build: 1, flag: null };
 function drawFront(P, m, white, snow) { // near shore, a birch, and a tall spruce
   const c = fg, rnd = rng(55), near = P.near.map(v => v * .55), day = P.day, u = U; c.clearRect(0, 0, W, H);
   const bx = W - 13 * u, by = H - 11 * u, hgt = Math.min(72 * u, H * .74), bend = -3 * u - mem.bend * 5 * u, lf = leaf(m), bark = blend(near, [226, 222, 210], mix(.22, .85, day));
@@ -292,6 +303,246 @@ function drawFront(P, m, white, snow) { // near shore, a birch, and a tall spruc
   }
   c.beginPath(); c.moveTo(W, H); c.lineTo(W, H - 17 * u); c.bezierCurveTo(W - 14 * u, H - 15 * u, W - 26 * u, H - 7 * u, W - 48 * u, H); c.closePath(); c.fillStyle = rgb(blend(near, white, snow * .7)); c.fill();
 }
+// ---------------------------------------------------------------- the ages: thirteen chapters at the same lake
+// Built after what has been found in western Sweden. One metre is about two units (U).
+// trees: how much of the headland is wooded, hills: how much of the land behind it
+const AGES = [
+  { id: 'forest', name: 'Forest', y: [-9600, -9200], trees: 1, hills: 1 },
+  { id: 'camp', name: 'Hunters’ camp', y: [-9200, -7500], trees: .8, hills: 1 },
+  { id: 'hut', name: 'Stone Age hut', y: [-7500, -4000], trees: .74, hills: 1 },
+  { id: 'farmers', name: 'The first farmers', y: [-4000, -1700], trees: .56, hills: .93 },
+  { id: 'bronze', name: 'Bronze Age', y: [-1700, -500], trees: .46, hills: .82 },
+  { id: 'iron', name: 'Iron Age', y: [-500, 800], trees: .38, hills: .7 },
+  { id: 'viking', name: 'Viking Age', y: [800, 1050], trees: .34, hills: .62 },
+  { id: 'medieval', name: 'Middle Ages', y: [1050, 1550], trees: .4, hills: .6 },
+  { id: 'croft', name: 'Turf-roofed croft', y: [1550, 1830], trees: .3, hills: .4 },
+  { id: 'red', name: 'Red cottage', y: [1830, 1915], trees: .34, hills: .36 },
+  { id: 'own', name: 'A home of one’s own', y: [1915, 1960], trees: .42, hills: .62 },
+  { id: 'villa', name: 'The villa years', y: [1960, 2000], trees: .5, hills: .9 },
+  { id: 'today', name: 'Today', y: [2000, new Date().getFullYear()], trees: .54, hills: .95 }];
+const PACES = ['day', 'week', 'month', 'year'], HIST = 20; // seconds for each age when you watch the whole history
+let histRun = null;
+/** Which age it is, and how far into it (0 to 1). It follows the calendar, so every screen shows the same moment. */
+function chapter(d) {
+  const N = AGES.length; let x;
+  if (histRun) x = (performance.now() - histRun) / 1000 / HIST;
+  else if (cfg.age !== 'auto' && AGES.some(a => a.id === cfg.age)) return { i: AGES.findIndex(a => a.id === cfg.age), s: .85 };
+  else {
+    const f = (d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 1440, y = d.getFullYear(), m = d.getMonth();
+    x = N * (cfg.pace === 'day' ? f : cfg.pace === 'week' ? ((d.getDay() + 6) % 7 + f) / 7 : cfg.pace === 'year' ? (d - new Date(y, 0, 1)) / (new Date(y + 1, 0, 1) - new Date(y, 0, 1)) : (d.getDate() - 1 + f) / new Date(y, m + 1, 0).getDate());
+  }
+  x = clamp(x, 0, N - .0001); return { i: x | 0, s: x % 1 };
+}
+const yearOf = h => mix(AGES[h.i].y[0], AGES[h.i].y[1], h.s);
+function yearText(h) { const y = yearOf(h), r = Math.abs(y) > 2500 ? 100 : y < 1000 ? 50 : y < 1800 ? 10 : 1, v = Math.round(Math.abs(y) / r) * r; return y < 0 ? `about ${v} BC` : r > 1 ? `about AD ${v}` : `${v}`; }
+const along = (h, k) => mix(AGES[Math.max(0, h.i - 1)][k], AGES[h.i][k], smooth(0, .45, h.s));
+const raised = (h, from) => h.i > from ? 1 : h.i === from ? smooth(.12, .5, h.s) : 0;
+
+// trees: birch and pine came first, then oak and lime in the warm Stone Age. Spruce is a latecomer in the south-west.
+const WOODS = [[-9600, .55, .45, 0, 0], [-7600, .42, .48, .1, 0], [-6000, .24, .28, .48, 0], [-2500, .28, .28, .44, 0], [0, .4, .27, .33, 0], [1000, .4, .3, .26, .04], [1600, .44, .32, .12, .12], [1850, .4, .32, .08, .2], [1950, .22, .26, .06, .46], [2030, .22, .22, .08, .48]];
+function woods(y) { let i = 0; while (i < WOODS.length - 2 && y > WOODS[i + 1][0]) i++; const a = WOODS[i], b = WOODS[i + 1], t = clamp((y - a[0]) / (b[0] - a[0])); let s = 0; return [1, 2, 3, 4].map(k => s += mix(a[k], b[k], t)); }
+const kindOf = (r, w) => { let k = 0; while (k < 3 && r > w[k]) k++; let near = 1; for (let j = 0; j < 3; j++) near = Math.min(near, Math.abs(r - w[j])); return [k, clamp(.3 + near * 30, 0, 1)]; }; // a tree that is about to give way to another kind is small
+function tree(c, kind, x, y, h, col, lf, snow, rnd, lean) {
+  if (kind === 3) return spruce(c, x, y, h, rgb(col), snow, rnd, lean);
+  const X = t => x + lean * h * t * t, trunk = (w, k, e = .93) => { c.strokeStyle = rgb(k); c.lineCap = 'round'; c.lineWidth = Math.max(.6, w * h); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(X(.5), y - h * .5, X(e), y - h * e); c.stroke(); };
+  // leaves in small tufts, dark underneath and lit from above; shape gives the half-width of the crown at each height
+  const crown = (n, lo, hi, shape, k, r, flat = .62) => { for (let i = 0; i < n; i++) { const v = Math.pow(i / n, .9), q = rnd() * 2 - 1, w = shape(v) * h, px = X(lo + (hi - lo) * v) + q * w, py = y - h * (lo + (hi - lo) * v) + Math.abs(q) * h * .02, li = .66 + .36 * v + .16 * (rnd() - .5) - .16 * Math.abs(q) + (rnd() < .22 ? .14 : 0); c.fillStyle = rgb(k.map(z => z * li)); c.beginPath(); c.ellipse(px, py, r * h * (.7 + rnd() * .7), r * h * flat * (.7 + rnd() * .6), (rnd() - .5) * .9, 0, TAU); c.fill(); } };
+  const bare = (n, lo, hi, len, up, w) => { c.strokeStyle = rgb(col); for (let i = 0; i < n; i++) { const t = lo + (hi - lo) * i / n, s = i % 2 ? 1 : -1, l = h * len * (1.2 - t) * (.8 + rnd() * .4), bx = X(t), y0 = y - h * t, ex = bx + s * l, ey = y0 - l * up; c.lineWidth = Math.max(.5, w * h * (1.3 - t)); c.beginPath(); c.moveTo(bx, y0); c.quadraticCurveTo(bx + s * l * .5, y0 - l * up * .9, ex, ey); c.stroke(); for (let q = 0; q < 3; q++) { const m = .4 + q * .25; line(c, Math.max(.4, w * h * .4), bx + s * l * m, y0 - l * up * m, bx + s * l * (m + .22), y0 - l * up * m - l * (.3 - q * .06)); } } };
+  if (kind === 0) { // birch: a pale stem and an airy, hanging crown
+    trunk(.02, blend(col, [226, 222, 210], .4)); const k = lf ? blend(col, lf, .5) : col; bare(12, .34, .94, .2, .8, .008);
+    if (lf) crown(120, .3, 1, v => .035 + .125 * Math.sin(Math.PI * Math.min(1, .16 + v * .84)), k, .021, .9);
+  } else if (kind === 1) { // pine: a long bare stem, reddish at the top, and flat layers of needles
+    trunk(.026, blend(col, [160, 96, 60], .36)); bare(7, .56, .92, .22, .45, .01); for (let q = 0; q < 7; q++) { const v = q / 6, side = q % 2 ? 1 : -1, w = .15 * (1.1 - v * .72), cxx = side * w * .45 * (1 - v), yy = .6 + .37 * v; for (let i = 0; i < 17; i++) { const e = rnd() * 2 - 1, li = .74 + .3 * v + .2 * (rnd() - .5); c.fillStyle = rgb((snow && rnd() < .3 ? blend(col, [236, 242, 248], .6) : col).map(z => z * li)); c.beginPath(); c.ellipse(X(yy) + (cxx + e * w) * h, y - h * (yy + .035 * (1 - e * e) * rnd()), h * .034, h * .015, (rnd() - .5) * .6, 0, TAU); c.fill(); } }
+  } else { // oak and lime: a short thick stem and a broad crown
+    trunk(.05, col, .6); const k = lf ? blend(col, lf, .4) : col; h *= .86; bare(12, .3, .86, .42, .75, .017);
+    if (lf) crown(170, .24, 1, v => .3 * Math.sqrt(Math.max(.04, Math.sin(Math.PI * Math.min(.985, .16 + v * .82)))), k, .04, .7);
+  }
+}
+function hillTree(c, kind, x, y, h, col, lf, snow, rnd) { // far away: just the outline of each kind
+  if (kind === 3) return spruce(c, x, y, h, rgb(col), snow, rnd);
+  const k = kind === 1 || !lf ? col : blend(col, lf, kind ? .14 : .22); c.fillStyle = rgb(col); c.fillRect(x - h * .018, y - h * .8, h * .036, h * .8); if (kind === 2) h *= .9;
+  const [n, lo, hi, r, f] = kind === 1 ? [6, .46, .98, .085, .55] : kind === 0 ? [9, .2, .99, .07, 1.05] : [13, .16, .96, .1, .8], w = v => kind === 1 ? .15 * (1.1 - v * .8) : kind === 0 ? .13 * Math.sin(Math.PI * (.2 + v * .75)) : .27 * Math.sqrt(Math.sin(Math.PI * (.14 + v * .8)));
+  for (let i = 0; i < n; i++) { const v = i / (n - 1); c.fillStyle = rgb(k.map(z => z * (.86 + .24 * v)), lf || kind === 1 ? 1 : .45); c.beginPath(); c.ellipse(x + ((i % 2 ? 1 : -1) * (.25 + rnd() * .5)) * w(v) * h, y - h * mix(lo, hi, v), r * h * (.9 + rnd() * .5), r * h * f * (.9 + rnd() * .3), 0, 0, TAU); c.fill(); }
+  if (snow && kind === 1) { c.fillStyle = snow; c.beginPath(); c.ellipse(x, y - h * .97, h * .1, h * .03, 0, 0, TAU); c.fill(); }
+}
+const SLOTS = (() => { const r = rng(77); return Array.from({ length: 38 }, (_, i) => ({ x: -26 + 52 * (i + r() * .8) / 38, h: 13 + r() * 12, r: r(), o: 0, k: r() })).map(s => (s.o = clamp((1 - Math.abs(s.x) / 27) * .72 + s.k * .34), s)); })();
+
+// ---- how things are built. b is how far the work has come: 0 bare ground, .3 a frame, .6 walls, .85 a roof, 1 lived in
+const poly = (c, pts) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
+const line = (c, w, ...p) => { c.lineWidth = w; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
+function rising(c, y, h, k, f) { if (k <= 0) return; c.save(); c.beginPath(); c.rect(-W, y - h * k, W * 3, h * k + H); c.clip(); f(); c.restore(); }
+const step3 = b => [clamp((b - .22) / .33), clamp((b - .52) / .3), smooth(.84, 1, b)];
+function thatch(E, path, x0, x1, y0, y1, turf) { // straw or turf, inside a path
+  const { c, u } = E, r = rng(9), base = turf ? E.turf : [142, 120, 76]; c.save(); path(); c.clip(); c.fillStyle = E.roof(base); c.fillRect(x0 - 3 * u, y1 - 3 * u, x1 - x0 + 6 * u, y0 - y1 + 6 * u);
+  const n = (x1 - x0) / u * (turf ? 7 : 12) | 0; for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), y = y1 + r() * (y0 - y1), v = .72 + r() * .5; c.strokeStyle = E.roof(base.map(q => q * v), .55); line(c, .13 * u, x, y, x + (r() - .5) * .3 * u, y + (turf ? .5 : 1.5) * u); }
+  const g2 = c.createLinearGradient(0, y1, 0, y0); g2.addColorStop(0, 'rgba(255,240,200,.08)'); g2.addColorStop(1, 'rgba(0,0,0,.26)'); c.fillStyle = g2; c.fillRect(x0 - 3 * u, y1 - 3 * u, x1 - x0 + 6 * u, y0 - y1 + 6 * u); c.restore();
+}
+function door(E, x, y, w, h, col) { const { c, u, sh } = E; c.fillStyle = sh([70, 54, 40]); c.fillRect(x - .22 * u, y - h - .22 * u, w + .44 * u, h + .22 * u); c.fillStyle = col ? sh(col) : E.lit ? '#d98433' : sh([26, 20, 18]); c.fillRect(x, y - h, w, h); }
+function glow(E, x, y, r, a = .34) { if (!E.lit) return; const { c } = E; c.globalCompositeOperation = 'lighter'; const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(255,170,70,${a})`); q.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalCompositeOperation = 'source-over'; }
+function longhouse(E, o, b) { // posts in the ground carry the roof, the walls are wattle and daub
+  const { c, u, sh } = E, [kw, kr, kd] = step3(b), Y = E.y0 + .5 * u, x0 = E.cx - o.w * u / 2, x1 = E.cx + o.w * u / 2, h = o.h * u, r = o.r * u, bow = (o.bow || 0) * u, hip = o.hip * u, cx = E.cx;
+  const kf = clamp(b / .28), n = Math.round(o.w / 2.7);
+  if (kr < 1) { c.strokeStyle = sh([112, 84, 58]); c.lineCap = 'butt'; for (let i = 0; i <= n; i++) { const t = i / n; if (t > kf) break; const x = mix(x0 + .5 * u, x1 - .5 * u, t), q = 1 - Math.pow(2 * t - 1, 2), rx = mix(x0 + hip, x1 - hip, t), ry = Y - h - r - bow * q; line(c, .42 * u, x, Y, x, Y - h - bow * q * .2); if (kf >= 1) { if (o.aisles === 2) { if (i % 2) line(c, .5 * u, rx, Y - .4 * u, rx, ry); } else if (i % 2) line(c, .45 * u, mix(x, rx, .5), Y - .4 * u, mix(x, rx, .5), Y - h - r * .55); line(c, .22 * u, x, Y - h, rx, ry); } } if (kf >= 1) line(c, .4 * u, x0 + hip, Y - h - r, cx, Y - h - r - bow, x1 - hip, Y - h - r); }
+  const bulge = bow * .5, base = () => { c.beginPath(); c.moveTo(x0, Y - h - .3 * u); c.lineTo(x0, Y - bulge * .5); c.quadraticCurveTo(cx, Y + bulge * .8, x1, Y - bulge * .5); c.lineTo(x1, Y - h - .3 * u); c.closePath(); };
+  rising(c, Y + bulge, h + bulge + .4 * u, kw, () => {
+    const R = rng(4); c.fillStyle = sh(o.wall); base(); c.fill(); c.save(); base(); c.clip(); const daub = smooth(.5, .7, b);
+    if (o.planks) { c.strokeStyle = sh(o.wall.map(v => v * .68)); for (let x = x0; x < x1; x += .75 * u) line(c, .12 * u, x, Y + u, x, Y - h - u); }
+    else { c.strokeStyle = sh([108, 80, 54], 1, 1 - daub * .86); for (let i = 0; i < o.w * 5; i++) { const x = x0 + R() * (x1 - x0), y = Y + .5 * u - R() * (h + .5 * u); line(c, .14 * u, x, y, x + 1.3 * u, y + (R() - .5) * .3 * u); } }
+    c.fillStyle = sh([96, 88, 78], 1, .5); for (let x = x0; x < x1; x += .9 * u) { c.beginPath(); c.ellipse(x, Y + bulge * .3 * (1 - Math.pow((x - cx) / (x1 - cx), 2)), .55 * u, .3 * u, 0, 0, TAU); c.fill(); } c.restore();
+    if (kd > 0) { c.globalAlpha = kd; for (const p of o.doors) door(E, cx + p * u, Y + bulge * .25, 1.7 * u, Math.min(3.4 * u, h + .1 * u)); c.globalAlpha = 1; }
+  });
+  const ov = 1.1 * u, eave = Y - h + .75 * u, roof = () => { c.beginPath(); c.moveTo(x0 - ov, eave - bulge * .2); c.quadraticCurveTo(cx, eave + bulge * .9, x1 + ov, eave - bulge * .2); c.quadraticCurveTo(x1 + ov * .2 - hip * .2, eave - r * .62, x1 - hip, Y - h - r); c.quadraticCurveTo(cx, Y - h - r - bow * 2, x0 + hip, Y - h - r); c.quadraticCurveTo(x0 - ov * .2 + hip * .2, eave - r * .62, x0 - ov, eave - bulge * .2); c.closePath(); };
+  rising(c, eave + bulge, r + bow + 1.6 * u, kr, () => thatch(E, roof, x0 - ov, x1 + ov, eave + bulge, Y - h - r - bow, o.turf));
+  if (kr >= 1) { c.strokeStyle = E.roof(o.turf ? [70, 60, 44] : [104, 84, 52]); c.lineWidth = .5 * u; c.beginPath(); c.moveTo(x0 + hip, Y - h - r); c.quadraticCurveTo(cx, Y - h - r - bow * 2, x1 - hip, Y - h - r); c.stroke(); if (!o.turf) for (let i = 0; i < o.w / 1.6; i++) { const t = (i + .5) / (o.w / 1.6), x = mix(x0 + hip, x1 - hip, t), y = Y - h - r - bow * (1 - Math.pow(2 * t - 1, 2)); line(c, .16 * u, x - .5 * u, y + .7 * u, x + .2 * u, y - .6 * u); line(c, .16 * u, x + .5 * u, y + .7 * u, x - .2 * u, y - .6 * u); } }
+  if (kd > .5) for (const p of o.doors) glow(E, cx + (p + .8) * u, Y - 1.6 * u, 7 * u, .4);
+  E.smoke = kd > .5 ? (o.holes || [0]).map(q => [cx + q * u, Y - h - r - bow * .8]) : [];
+}
+function house(E, o, b) { // a long side and a gable, seen a little from the right
+  const { c, u, sh } = E, [kw, kr, kd] = step3(b), X = E.cx + o.x * u, Y = E.y0 + .3 * u, w = o.w * u, G = o.g * u, h = o.h * u, r = o.r * u, xg = X + w, ov = (o.ov || .8) * u, up = .45 * u;
+  const front = [[X, Y], [xg, Y], [xg, Y - h], [X, Y - h]], gable = o.mansard ? [[xg, Y], [xg + G, Y - up], [xg + G, Y - h], [xg + G * .86, Y - h - r * .62], [xg + G / 2, Y - h - r], [xg + G * .14, Y - h - r * .62], [xg, Y - h]] : [[xg, Y], [xg + G, Y - up], [xg + G, Y - h], [xg + G / 2, Y - h - r], [xg, Y - h]];
+  if (b > .04) { c.fillStyle = sh(o.stone || [98, 96, 92]); poly(c, [[X - .2 * u, Y - .1 * u], [xg, Y - .1 * u], [xg + G + .2 * u, Y - up - .1 * u], [xg + G + .2 * u, Y - up + .5 * u], [xg, Y + .7 * u], [X - .2 * u, Y + .7 * u]]); c.fill(); }
+  if (kr < 1 && !o.logs && b > .08) { c.strokeStyle = sh([176, 142, 96]); const kf = clamp(b / .26), n = Math.round(o.w / 1.9); for (let i = 0; i <= n; i++) { if (i / n > kf) break; const x = X + w * i / n; line(c, .26 * u, x, Y, x, Y - h); if (kf >= 1) line(c, .2 * u, x, Y - h, x + G / 2, Y - h - r); } if (kf >= 1) { line(c, .28 * u, X, Y - h, xg, Y - h, xg + G / 2, Y - h - r, xg + G, Y - h, xg + G, Y - up); line(c, .28 * u, X + G / 2, Y - h - r, xg + G / 2, Y - h - r); } }
+  const skin = (pts, dim) => { c.save(); poly(c, pts); c.fillStyle = sh(o.wall, dim); c.fill(); c.clip(); const l = pts[0][0], q = pts === front ? xg : xg + G, tp = Y - h - r;
+    if (o.logs) { for (let y = Y, i = 0; y > tp; y -= o.logs * u, i++) { c.fillStyle = sh(o.wall.map(v => v * (.9 + .16 * ((i * 7) % 5) / 5)), dim); c.fillRect(l, y - o.logs * u, q - l, o.logs * u); c.fillStyle = sh(o.wall.map(v => v * .5), dim); c.fillRect(l, y - .1 * u, q - l, .13 * u); } }
+    else if (o.brick) { c.fillStyle = sh(o.wall.map(v => v * .86), dim); for (let y = Y; y > tp; y -= .42 * u) c.fillRect(l, y, q - l, .07 * u); }
+    else if (o.lying) { c.fillStyle = sh(o.wall.map(v => v * .78), dim); for (let y = Y; y > tp; y -= .5 * u) c.fillRect(l, y, q - l, .08 * u); }
+    else { c.fillStyle = sh(o.wall.map(v => v * .78), dim); for (let x = l; x < q; x += .62 * u) c.fillRect(x, tp, .1 * u, h + r); }
+    c.restore(); };
+  rising(c, Y, h, kw, () => { skin(front, 1); });
+  rising(c, Y, h + r, clamp(kw * h / (h + r) + kr * .6), () => skin(gable, .78));
+  if (o.logs && kw > 0) rising(c, Y, h, kw, () => { for (const x of [X, xg]) for (let y = Y, i = 0; y > Y - h; y -= o.logs * u, i++) if (i % 2) { c.fillStyle = sh(o.wall.map(v => v * 1.08)); c.fillRect(x - .42 * u, y - o.logs * u + .06 * u, .84 * u, o.logs * u * .86); } });
+  if (kd > 0) { c.globalAlpha = kd; if (o.trim) { c.fillStyle = sh(o.trim); for (const x of [X, xg - .42 * u]) c.fillRect(x, Y - h, .42 * u, h); c.fillStyle = sh(o.trim, .84); c.fillRect(xg + G - .36 * u, Y - h, .36 * u, h - up); }
+    for (const q of o.win || []) { const [x, y, ww, wh, bars] = q, gx = X + x * u, gy = Y - y * u; if (o.trim || o.frame) { c.fillStyle = sh(o.frame || o.trim); c.fillRect(gx - .24 * u, gy - wh * u - .24 * u, ww * u + .48 * u, wh * u + .48 * u); } c.fillStyle = E.glass; c.fillRect(gx, gy - wh * u, ww * u, wh * u); c.fillStyle = sh(o.frame || o.trim || [60, 46, 34]); const [nx, ny] = bars || [1, 1]; for (let i = 1; i <= nx; i++) c.fillRect(gx + ww * u * i / (nx + 1) - .07 * u, gy - wh * u, .14 * u, wh * u); for (let i = 1; i <= ny; i++) c.fillRect(gx, gy - wh * u * i / (ny + 1) - .07 * u, ww * u, .14 * u); }
+    for (const q of o.gwin || []) { const [t, y, ww, wh] = q, gx = xg + G * t, gy = Y - up * t - y * u; c.fillStyle = sh(o.frame || o.trim || [60, 46, 34], .84); c.fillRect(gx - .2 * u, gy - wh * u - .2 * u, ww * u + .4 * u, wh * u + .4 * u); c.fillStyle = E.glass; c.fillRect(gx, gy - wh * u, ww * u, wh * u); c.fillStyle = sh(o.frame || o.trim || [60, 46, 34], .84); c.fillRect(gx + ww * u / 2 - .06 * u, gy - wh * u, .12 * u, wh * u); }
+    if (o.door) { const [x, dw, dh, col] = o.door; c.fillStyle = sh(o.trim || [66, 52, 40]); c.fillRect(X + x * u - .22 * u, Y - dh * u - .22 * u, dw * u + .44 * u, dh * u + .22 * u); c.fillStyle = sh(col); c.fillRect(X + x * u, Y - dh * u, dw * u, dh * u); if (o.step) { c.fillStyle = sh([128, 124, 118]); c.fillRect(X + (x - .4) * u, Y, (dw + .8) * u, .5 * u); } }
+    c.globalAlpha = 1; }
+  if (o.chimney && kd > 0) { const [x, cw, ch, col] = o.chimney; c.globalAlpha = kd; c.fillStyle = sh(col); c.fillRect(X + G / 2 + x * u, Y - h - r - ch * u, cw * u, ch * u + u); c.fillStyle = sh(col.map(v => v * .7)); c.fillRect(X + G / 2 + (x + cw * .72) * u, Y - h - r - ch * u, cw * .28 * u, ch * u + u); c.fillRect(X + G / 2 + (x - .12) * u, Y - h - r - ch * u, (cw + .24) * u, .28 * u); c.globalAlpha = 1; E.smoke = [[X + G / 2 + (x + cw / 2) * u, Y - h - r - ch * u]]; }
+  const e = Y - h + ov * .55, top = Y - h - r, parts = o.mansard ? [[[X - ov * .4, e], [xg + ov * .25, e], [xg + G * .14 + ov * .1, Y - h - r * .62], [X + G * .14 - ov * .3, Y - h - r * .62]], [[X + G * .14 - ov * .3, Y - h - r * .62], [xg + G * .14 + ov * .1, Y - h - r * .62], [xg + G / 2 + ov * .3, top], [X + G / 2 - ov * .3, top]]] : [[[X - ov * .7, e], [xg + ov * .45, e], [xg + G / 2 + ov * .45, top - .1 * u], [X + G / 2 - ov * .6, top - .1 * u]]];
+  rising(c, e, r + ov + .3 * u, kr, () => parts.forEach((p, i) => {
+    if (o.roof === 'turf') { thatch(E, () => poly(c, p), X - ov, xg + G, e, top, true); }
+    else { c.save(); poly(c, p); c.fillStyle = E.roof(o.tile, 1, i ? 1.06 : 1); c.fill(); c.clip(); const y0 = p[0][1], y1 = p[2][1], dx = p[3][0] - p[0][0];
+      if (E.snow <= .3) { c.strokeStyle = sh(o.tile.map(v => v * .72)); if (o.roof !== 'metal') for (let y = y0; y > y1; y -= .55 * u) line(c, .1 * u, X - 2 * ov, y, xg + G + ov, y); c.strokeStyle = sh(o.tile.map(v => v * .8), 1, .55); for (let x = p[0][0]; x < xg + G; x += (o.roof === 'metal' ? .95 : .5) * u) line(c, .08 * u, x, y0, x + dx, y1); } c.restore(); }
+  }));
+  if (kr >= 1) { c.strokeStyle = o.verge ? sh(o.verge) : sh([84, 68, 50]); c.lineCap = 'round'; const w2 = .36 * u; if (o.mansard) line(c, w2, xg + ov * .2, e, xg + G * .14 + ov * .1, Y - h - r * .62, xg + G / 2 + ov * .3, top, xg + G * .86 + ov * .3, Y - h - r * .62, xg + G + ov * .4, e - up * .4); else line(c, w2, xg + ov * .45, e, xg + G / 2 + ov * .45, top - .1 * u, xg + G + ov * .5, Y - h + ov * .4);
+    if (o.roof === 'turf') { c.strokeStyle = sh([206, 196, 172], .9); line(c, .2 * u, X - ov * .7, e + .1 * u, xg + ov * .45, e + .1 * u); c.strokeStyle = sh([112, 94, 72]); line(c, .32 * u, X - ov * .7, e - .25 * u, xg + ov * .4, e - .25 * u); if (E.snow < .3) { const R = rng(12); c.strokeStyle = E.roof(E.turf.map(v => v * 1.1)); for (let i = 0; i < o.w * 3; i++) { const t = R(), x = mix(X + G / 2 - ov * .6, xg + G / 2 + ov * .4, t); line(c, .1 * u, x, top, x + (R() - .5) * .5 * u, top - (.4 + R() * .7) * u); } } } }
+  if (kd > .5) { for (const q of o.win || []) glow(E, X + (q[0] + q[2] / 2) * u, Y - (q[1] + q[3] / 2) * u, (5 + q[2]) * u, o.glow || .26); if (o.extra) { c.globalAlpha = kd; o.extra(X, Y, w, G, h, r); c.globalAlpha = 1; } }
+}
+
+const HOMES = {
+  camp(E, b) { // a tent of skins on poles
+    const { c, u, sh } = E, x = E.cx + 2 * u, y = E.y0 + .9 * u, kp = clamp(b / .35), ks = clamp((b - .35) / .45); if (b <= 0) return;
+    c.strokeStyle = sh([120, 90, 60]); c.lineCap = 'round'; for (let i = 0; i < 7; i++) if (i / 7 < kp) { const t = i / 6 - .5; line(c, .24 * u, x + t * 8.4 * u, y - Math.abs(t) * .5 * u, x - t * 1.3 * u, y - 7.6 * u); }
+    rising(c, y, 7 * u, ks, () => { c.fillStyle = sh([150, 118, 84]); poly(c, [[x - 4.3 * u, y], [x - .5 * u, y - 6.7 * u], [x + .5 * u, y - 6.7 * u], [x + 4.3 * u, y - .2 * u], [x + 1.5 * u, y + .35 * u], [x - 2 * u, y + .35 * u]]); c.fill(); c.save(); c.clip(); c.fillStyle = 'rgba(0,0,0,.2)'; poly(c, [[x + .1 * u, y - 7 * u], [x + 5 * u, y], [x + 1.4 * u, y + u]]); c.fill(); c.strokeStyle = sh([98, 72, 50]); for (const q of [-2.7, -1.2, 2.6]) line(c, .12 * u, x + q * u, y + .4 * u, x + q * .12 * u, y - 6.6 * u); for (const q of [-2, -4]) line(c, .1 * u, x - 4 * u, y + q * u, x + 4 * u, y + (q + .3) * u); c.restore(); c.fillStyle = E.lit ? '#c9742c' : sh([34, 25, 20]); poly(c, [[x - 1.3 * u, y + .35 * u], [x - .35 * u, y - 3.8 * u], [x + .7 * u, y + .35 * u]]); c.fill(); });
+    if (b > .9) { glow(E, x - .3 * u, y - 1.5 * u, 5 * u, .3); E.smoke = [[x, y - 7 * u]]; }
+  },
+  hut(E, b) { // a sunken floor under bent poles, covered with bark and turf
+    const { c, u, sh } = E, x = E.cx + 2 * u, y = E.y0 + 1.1 * u, kp = clamp(b / .4), ks = clamp((b - .35) / .5), a = 5.6 * u, h = 5.6 * u; if (b <= 0) return;
+    c.fillStyle = sh([84, 66, 48]); c.beginPath(); c.ellipse(x, y, a * 1.08, .9 * u, 0, 0, TAU); c.fill(); c.strokeStyle = sh([118, 88, 60]); c.lineCap = 'round';
+    for (let i = 0; i < 6; i++) if (i / 6 < kp) { const k = 1 - i * .19; c.lineWidth = .24 * u; c.beginPath(); c.ellipse(x, y, a * Math.abs(k), h, 0, Math.PI, 0); c.stroke(); } if (kp >= 1) for (const q of [.3, .6, .85]) { const w = a * Math.sqrt(1 - q * q); line(c, .16 * u, x - w, y - h * q, x + w, y - h * q); }
+    rising(c, y, h + .5 * u, ks, () => { const dome = () => { c.beginPath(); c.ellipse(x, y, a, h, 0, Math.PI, 0); c.closePath(); }; dome(); c.fillStyle = sh([128, 104, 78]); c.fill(); c.save(); dome(); c.clip(); const R = rng(31); for (let r = 0; r < 8; r++) for (let i = 0; i < 12; i++) { const v = .72 + R() * .5, green = R() < smooth(.55, 1, b) * .42 * (r / 8 + .3); c.fillStyle = E.roof((green ? E.turf : [134, 108, 82]).map(q => q * v)); c.fillRect(x - a + (i + (r % 2) * .5 - .5) * .95 * u, y - (r + 1) * .78 * u, .98 * u, .84 * u); } const s = c.createLinearGradient(x - a, 0, x + a, 0); s.addColorStop(0, 'rgba(255,240,210,.07)'); s.addColorStop(1, 'rgba(0,0,0,.34)'); c.fillStyle = s; c.fillRect(x - a, y - h, a * 2, h); c.restore(); });
+    if (ks >= 1) { c.fillStyle = sh([150, 118, 84]); poly(c, [[x - 3.2 * u, y + .2 * u], [x - 2.6 * u, y - 3.3 * u], [x - .9 * u, y - 3.3 * u], [x - .5 * u, y + .2 * u]]); c.fill(); c.fillStyle = E.lit ? '#d07a2e' : sh([30, 22, 18]); poly(c, [[x - 2.7 * u, y + .2 * u], [x - 2.2 * u, y - 2.9 * u], [x - 1.5 * u, y - 2.9 * u], [x - 1.2 * u, y + .2 * u]]); c.fill(); glow(E, x - 1.9 * u, y - 1.3 * u, 5.5 * u, .4); E.smoke = [[x + .3 * u, y - h]]; }
+  },
+  farmers: (E, b) => longhouse(E, { w: 21, h: 3, r: 6, hip: 3.4, aisles: 2, wall: [168, 146, 112], doors: [-2] }, b),
+  bronze: (E, b) => longhouse(E, { w: 27, h: 3.2, r: 6.6, hip: 3.6, aisles: 3, wall: [178, 156, 122], doors: [-6, 4], holes: [-5] }, b),
+  iron: (E, b) => longhouse(E, { w: 32, h: 2.9, r: 7.2, hip: 4.2, aisles: 3, wall: [170, 150, 118], doors: [-7, 5], holes: [-8, -2] }, b),
+  viking: (E, b) => longhouse(E, { w: 32, h: 3.3, r: 6.8, hip: 2.4, bow: 1.7, aisles: 3, planks: 1, wall: [122, 94, 66], doors: [-7.5, 6], holes: [-4] }, b),
+  medieval(E, b) { house(E, { x: -8, w: 11, g: 6.4, h: 4, r: 3.1, logs: .82, wall: [126, 108, 86], roof: 'turf', door: [6.6, 1.7, 3, [78, 58, 42]], win: [[2.6, 1.9, .9, .7, [0, 0]]], stone: [92, 90, 86], glow: .16 }, b); const { c, u, sh } = E, k = smooth(.7, 1, b); if (b >= 1) E.smoke = [[E.cx + 1 * u, E.y0 - 6.7 * u]];
+    if (k > 0) { c.globalAlpha = k; const x = E.cx + 13.2 * u, y = E.y0 + .7 * u; c.fillStyle = sh([96, 78, 58]); c.fillRect(x + .3 * u, y - 1.6 * u, .5 * u, 1.6 * u); c.fillRect(x + 4.2 * u, y - 1.6 * u, .5 * u, 1.6 * u); for (let i = 0; i < 6; i++) { c.fillStyle = sh([120, 100, 78].map(v => v * (.86 + (i % 3) * .1))); c.fillRect(x - .2 * u - (i % 2) * .25 * u, y - (2.3 + i * .7) * u, (5.4 + (i % 2) * .5) * u, .62 * u); } thatch(E, () => poly(c, [[x - .9 * u, y - 5.4 * u], [x + 5.9 * u, y - 5.4 * u], [x + 5.1 * u, y - 7.9 * u], [x - .1 * u, y - 7.9 * u]]), x - u, x + 6 * u, y - 5.4 * u, y - 7.9 * u, true); c.fillStyle = sh([44, 34, 28]); c.fillRect(x + 1.8 * u, y - 4.6 * u, 1.3 * u, 2.1 * u); c.globalAlpha = 1; } },
+  croft: (E, b) => house(E, { x: -9, w: 15, g: 6.6, h: 3.9, r: 3.2, logs: .74, wall: [138, 124, 106], roof: 'turf', chimney: [8.4, 1.5, 2.2, [176, 168, 154]], door: [6.4, 1.7, 3.1, [92, 66, 46]], win: [[2.2, 1.7, 1.5, 1.3], [11, 1.7, 1.5, 1.3]], frame: [112, 92, 70], stone: [104, 102, 98] }, b),
+  red: (E, b) => house(E, { x: -9, w: 14.4, g: 6.8, h: 5.4, r: 4.2, wall: [158, 44, 34], trim: [238, 236, 226], verge: [238, 236, 226], roof: 'tile', tile: [142, 74, 54], chimney: [6.2, 1.4, 2.4, [148, 82, 64]], door: [6.2, 1.8, 3.8, [44, 74, 66]], step: 1, win: [[1.6, 1.7, 2.2, 2.4, [1, 2]], [10.4, 1.7, 2.2, 2.4, [1, 2]]], gwin: [[.36, 5.7, 1.5, 1.7]], glow: .34 }, b),
+  own: (E, b) => house(E, { x: -8.4, w: 13.4, g: 8.2, h: 5.4, r: 6.4, mansard: 1, wall: [214, 184, 112], trim: [240, 238, 230], verge: [240, 238, 230], lying: 1, roof: 'tile', tile: [156, 74, 50], chimney: [5.4, 1.4, 2, [150, 84, 64]], door: [5.8, 1.8, 4, [92, 60, 40]], step: 1, win: [[1.4, 1.8, 2.7, 2.6, [2, 1]], [9.2, 1.8, 2.7, 2.6, [2, 1]]], gwin: [[.36, 1.7, 2.1, 2.5], [.38, 6.7, 1.7, 2.1]], glow: .36,
+    extra(X, Y, w, G, h, r) { const { c, u, sh } = E; c.fillStyle = sh([214, 184, 112]); const x = X + w * .42; c.fillRect(x, Y - h - r * .52, 3.4 * u, 2.6 * u); c.fillStyle = sh([240, 238, 230]); c.fillRect(x + .7 * u, Y - h - r * .5, 2 * u, 2 * u); c.fillStyle = E.glass; c.fillRect(x + .9 * u, Y - h - r * .46, 1.6 * u, 1.6 * u); c.fillStyle = E.roof([140, 66, 46]); poly(c, [[x - .4 * u, Y - h - r * .52], [x + 3.8 * u, Y - h - r * .52], [x + 3.9 * u, Y - h - r * .64], [x + .5 * u, Y - h - r * .64]]); c.fill(); } }, b),
+  villa: (E, b) => house(E, { x: -12.4, w: 21, g: 7.6, h: 5, r: 2.5, ov: 1.4, wall: [216, 210, 198], brick: 1, frame: [84, 56, 38], verge: [76, 50, 34], roof: 'tile', tile: [74, 66, 62], chimney: [12.4, 1.8, 1.7, [200, 194, 182]], door: [8.4, 1.9, 4, [176, 92, 36]], step: 1, win: [[1.4, .9, 5.6, 3.1, [2, 0]], [12, 2.2, 2.6, 1.8, [1, 0]], [16.6, 2.2, 2.6, 1.8, [1, 0]]], gwin: [[.4, 2.2, 1.9, 1.7]], glow: .34,
+    extra(X, Y, w, G, h, r) { const { c, u, sh } = E; c.fillStyle = sh([98, 64, 42]); c.fillRect(X + 11.2 * u, Y - h + .3 * u, 9.4 * u, .7 * u); c.strokeStyle = sh([120, 122, 126]); const x = X + G / 2 + 5 * u, y = Y - h - r; line(c, .13 * u, x, y, x, y - 4.2 * u); for (let i = 0; i < 5; i++) line(c, .1 * u, x - 1.7 * u + i * .85 * u, y - 3.9 * u - (.75 - i * .08) * u, x - 1.7 * u + i * .85 * u, y - 3.9 * u + (.75 - i * .08) * u); line(c, .1 * u, x - 1.7 * u, y - 3.9 * u, x + 1.7 * u, y - 3.9 * u); } }, b),
+  today: (E, b) => house(E, { x: -10.4, w: 18, g: 8.4, h: 5.8, r: 5, ov: .35, wall: [58, 54, 52], frame: [28, 28, 30], verge: [40, 40, 42], roof: 'metal', tile: [70, 74, 78], chimney: [3.2, .8, 2.2, [48, 48, 50]], door: [8.3, 2, 4.4, [168, 118, 72]], win: [[1, .15, 6.2, 4.7, [2, 0]], [12, 1.9, 4.6, 2.1, [1, 0]]], gwin: [[.34, .3, 2.7, 4.4], [.38, 6.2, 2, 2.4]], stone: [150, 150, 148], glow: .42,
+    extra(X, Y, w, G, h, r) { const { c, u, sh } = E; if (E.snow < .6) for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { const t0 = .16 + j * .37, t1 = t0 + .33, x = X + (6.6 + i * 2.15) * u, px = t => x + G / 2 * t, py = t => Y - h - r * t; c.fillStyle = sh([24, 36, 66]); poly(c, [[px(t0), py(t0)], [px(t0) + 1.95 * u, py(t0)], [px(t1) + 1.95 * u, py(t1)], [px(t1), py(t1)]]); c.fill(); c.strokeStyle = sh([98, 118, 150], 1, .7); c.lineWidth = .07 * u; c.stroke(); }
+      c.fillStyle = sh([164, 142, 114]); c.fillRect(X - 1.6 * u, Y + .1 * u, w + 2.4 * u, .55 * u); c.fillStyle = sh([200, 200, 198]); c.fillRect(X + 17 * u - 2.3 * u, Y - 1.7 * u, 1.9 * u, 1.6 * u); c.fillStyle = sh([90, 92, 94]); c.beginPath(); c.arc(X + 15.6 * u, Y - .9 * u, .55 * u, 0, TAU); c.fill(); } }, b)
+};
+/** What stands around the house: things that come with an age, and old stones that stay. */
+function yard(E, h, top) {
+  const { c, u, sh, cx } = E, i = h.i, at = x => [cx + x * u, top(cx + x * u)], fade = (a, z = 99) => raised(h, a) * (i > z ? 1 - smooth(0, .2, h.s) * (i === z + 1 ? 1 : 0) - (i > z + 1 ? 1 : 0) : 1), stone = (x, y, w, hh, lean = 0, k = 1) => { c.fillStyle = sh([134, 130, 124].map(v => v * k)); poly(c, [[x - w / 2, y + .4 * u], [x - w * .42 + lean * .7, y - hh * .72], [x - w * .1 + lean, y - hh], [x + w * .28 + lean, y - hh * .9], [x + w / 2, y + .4 * u]]); c.fill(); c.fillStyle = 'rgba(0,0,0,.2)'; poly(c, [[x + w * .08 + lean * .6, y - hh * .92], [x + w * .28 + lean, y - hh * .9], [x + w / 2, y + .4 * u], [x + w * .18, y + .4 * u]]); c.fill(); };
+  let a;
+  if ((a = raised(h, 3)) > 0) { const [x, y] = at(23); if (a > .25) stone(x - 1.7 * u, y, 1.1 * u, 2.1 * u); if (a > .45) stone(x + 1.6 * u, y, 1.2 * u, 2 * u); if (a > .6) stone(x, y, u, 1.9 * u, 0, .8); if (a > .85) { c.fillStyle = sh([146, 142, 134]); poly(c, [[x - 3.1 * u, y - 1.9 * u], [x - 2.3 * u, y - 3.1 * u], [x + 1.4 * u, y - 3.4 * u], [x + 3 * u, y - 2.3 * u], [x + 2.4 * u, y - 1.7 * u]]); c.fill(); } } // a dolmen, for the dead
+  if ((a = raised(h, 5)) > 0) { const q = [[-23.6, 4.2, .3], [-21.6, 5.4, -.35], [-19.8, 3.6, .15]]; q.forEach((s, n) => { if (a > (n + 1) / 4) { const [x, y] = at(s[0]); stone(x, y, 1.3 * u, s[1] * u, s[2] * u, .9 + n * .06); } }); } // standing stones
+  if ((a = raised(h, 6)) > .6) { const [x, y] = at(16.9); stone(x, y + .5 * u, 2 * u, 4 * u, 0, 1.04); c.strokeStyle = sh([168, 60, 44], 1, i < 8 ? .9 : .35); c.lineWidth = .16 * u; c.beginPath(); c.moveTo(x - .5 * u, y - .2 * u); c.bezierCurveTo(x - 1.1 * u, y - 3.4 * u, x + .9 * u, y - 4 * u, x + .5 * u, y - 1.4 * u); c.bezierCurveTo(x + .4 * u, y - .2 * u, x - .3 * u, y - .8 * u, x, y - 1.8 * u); c.stroke(); } // a rune stone
+  if (i >= 1 && i <= 6) { const k = i === 1 ? smooth(.75, .9, h.s) : 1, x = cx + 11.5 * u, y = hz - 3.4 * u; if (k > 0 && i < 4) { c.globalAlpha = k; c.strokeStyle = sh([112, 84, 58]); line(c, .22 * u, x, y, x + .5 * u, y - 3.6 * u); line(c, .22 * u, x + 1.1 * u, y, x + .5 * u, y - 3.6 * u); line(c, .22 * u, x + 5 * u, y, x + 5.5 * u, y - 3.6 * u); line(c, .22 * u, x + 6 * u, y, x + 5.5 * u, y - 3.6 * u); line(c, .18 * u, x + .2 * u, y - 3.3 * u, x + 5.8 * u, y - 3.3 * u); c.fillStyle = sh([176, 160, 138]); for (let q = 0; q < 7; q++) { c.beginPath(); c.ellipse(x + (1 + q * .68) * u, y - 2.5 * u, .2 * u, .8 * u, 0, 0, TAU); c.fill(); } c.globalAlpha = 1; } } // fish drying
+  const fence = (x0, x1, n, kind) => { c.strokeStyle = sh([124, 110, 92]); for (let q = 0; q <= n; q++) { const [x, y] = at(mix(x0, x1, q / n)), yy = y + 1.1 * u; if (kind === 'pole') { line(c, .16 * u, x, yy, x, yy - 2.6 * u); if (q < n) for (let z = 0; z < 4; z++) line(c, .15 * u, x - .3 * u, yy - (.2 + z * .45) * u, x + (x1 - x0) / n * u * 1.05, yy - (.9 + z * .5) * u); } else line(c, .12 * u, x, yy, x, yy - 1.7 * u, x + (x1 - x0) / n * u, yy - 1.7 * u); } };
+  if (i >= 5 && i <= 9 && fade(5, 9) > .5) fence(-27, -16.5, 8, 'pole');
+  if (i === 8 || i === 9) { const R = rng(5); for (let q = 0; q < 26; q++) { const [x, y] = at(12.5 + q * .5); c.fillStyle = sh([122, 120, 114], .8 + R() * .4); c.beginPath(); c.ellipse(x, y + (1.3 - R() * .9) * u, .6 * u, .42 * u, 0, 0, TAU); c.fill(); } } // a stone wall
+  if ((a = raised(h, 8)) > .3) { c.fillStyle = sh(i > 10 ? [150, 128, 100] : [104, 88, 72]); const len = 15 * smooth(.3, 1, a); c.fillRect(cx + 13 * u, hz - 1.5 * u, len * u, .55 * u); for (let q = 0; q < 4; q++) if (4 + q * 3.4 < len) c.fillRect(cx + (17 + q * 3.4) * u, hz - 1.2 * u, .4 * u, 1.2 * u); } // the jetty
+  if (i > 9 || i === 9 && h.s > .72) { const x = cx - 14.2 * u, y = top(cx - 14.2 * u) + .6 * u; c.strokeStyle = sh([236, 234, 226]); line(c, .22 * u, x, y, x, y - 15 * u); c.fillStyle = sh([214, 172, 70]); c.beginPath(); c.arc(x, y - 15.1 * u, .28 * u, 0, TAU); c.fill(); if (E.sunUp) E.flag = [x, y - 14.6 * u]; } // the flag, only while the sun is up
+  if ((a = raised(h, 10)) > .5 && i < 12) { c.strokeStyle = sh([96, 76, 58]); const p = [-26, -17.6].map(at); p.forEach(q => { line(c, .4 * u, q[0], q[1] + u, q[0], q[1] - 14 * u); line(c, .3 * u, q[0] - 1.3 * u, q[1] - 13 * u, q[0] + 1.3 * u, q[1] - 13 * u); }); c.strokeStyle = sh([40, 40, 44]); c.lineWidth = Math.max(1, .09 * u); c.beginPath(); c.moveTo(-9, p[0][1] - 15 * u); c.quadraticCurveTo(p[0][0] / 2, p[0][1] - 11 * u, p[0][0], p[0][1] - 13.2 * u); c.quadraticCurveTo((p[0][0] + p[1][0]) / 2, p[0][1] - 11.6 * u, p[1][0], p[1][1] - 13.2 * u); c.quadraticCurveTo(cx - 13 * u, E.y0 - 9.5 * u, cx - 7.4 * u, E.y0 - 7.4 * u); c.stroke(); } // electricity
+  if (i >= 11 && fade(11) > .85) { const x = cx - 24.6 * u, y = hz - 2.5 * u, now = i > 11, k = sh(now ? [178, 188, 196] : [206, 98, 40]); c.fillStyle = k; if (now) { c.beginPath(); c.moveTo(x, y - .8 * u); c.quadraticCurveTo(x + .1 * u, y - 2 * u, x + 1.6 * u, y - 2.2 * u); c.quadraticCurveTo(x + 3.6 * u, y - 3.6 * u, x + 5.6 * u, y - 3.3 * u); c.quadraticCurveTo(x + 7.4 * u, y - 2.9 * u, x + 8.6 * u, y - 2 * u); c.lineTo(x + 8.7 * u, y - .7 * u); c.closePath(); c.fill(); } else { poly(c, [[x, y - .7 * u], [x + .1 * u, y - 2 * u], [x + 2.1 * u, y - 2.1 * u], [x + 2.8 * u, y - 3.5 * u], [x + 6 * u, y - 3.5 * u], [x + 6.9 * u, y - 2.1 * u], [x + 9 * u, y - 1.9 * u], [x + 9.1 * u, y - .7 * u]]); c.fill(); }
+    c.fillStyle = sh([44, 56, 68]); poly(c, now ? [[x + 2.4 * u, y - 2.2 * u], [x + 3.8 * u, y - 3.1 * u], [x + 5.5 * u, y - 3 * u], [x + 7 * u, y - 2.2 * u]] : [[x + 2.5 * u, y - 2.2 * u], [x + 3.1 * u, y - 3.2 * u], [x + 5.8 * u, y - 3.2 * u], [x + 6.5 * u, y - 2.2 * u]]); c.fill(); c.fillStyle = k; c.fillRect(x + 4.4 * u, y - 3.3 * u, .22 * u, 1.2 * u); for (const q of [1.8, 7]) { c.fillStyle = sh([26, 26, 28]); c.beginPath(); c.arc(x + q * u, y - .65 * u, .72 * u, 0, TAU); c.fill(); c.fillStyle = sh([170, 172, 176]); c.beginPath(); c.arc(x + q * u, y - .65 * u, .34 * u, 0, TAU); c.fill(); } }
+}
+function church(E, x, y, s, y0) { // on the far shore from the Middle Ages: small and white, later with a tower
+  const { c, sh } = E, tall = smooth(1700, 1830, y0); c.fillStyle = sh([226, 224, 216]); c.fillRect(x, y - 2.6 * s, 6 * s, 2.8 * s); c.fillRect(x + 6 * s, y - 2 * s, 2 * s, 2.2 * s); c.fillStyle = E.roof([88, 66, 56]); poly(c, [[x - .3 * s, y - 2.5 * s], [x + .5 * s, y - 4.6 * s], [x + 5.7 * s, y - 4.6 * s], [x + 6.4 * s, y - 2.5 * s]]); c.fill(); poly(c, [[x + 6 * s, y - 1.9 * s], [x + 6.2 * s, y - 3.4 * s], [x + 7.8 * s, y - 3.4 * s], [x + 8.3 * s, y - 1.9 * s]]); c.fill();
+  if (tall > 0) { c.fillStyle = sh([232, 230, 222]); c.fillRect(x - 2 * s, y - 5.4 * s * tall, 2.4 * s, 5.6 * s * tall); if (tall > .7) { c.fillStyle = sh([72, 74, 78]); poly(c, [[x - 2.3 * s, y - 5.3 * s], [x - .8 * s, y - 9.6 * s], [x + .7 * s, y - 5.3 * s]]); c.fill(); } } c.fillStyle = E.dark ? '#e9b45e' : sh([70, 76, 84]); for (let i = 0; i < 3; i++) c.fillRect(x + (1.1 + i * 1.6) * s, y - 2 * s, .5 * s, 1.1 * s);
+}
+
+// ---- those who live here: small figures that work, walk, fish and sit by the fire
+const DRESS = [0, [[126, 88, 58], [92, 64, 44]], [[136, 98, 66], [96, 68, 48]], [[158, 132, 96], [112, 84, 58]], [[134, 98, 66], [92, 72, 54]], [[96, 108, 84], [82, 68, 54]], [[78, 96, 128], [92, 78, 62]], [[122, 104, 82], [88, 78, 68]], [[108, 98, 90], [74, 66, 60]], [[70, 78, 102], [54, 50, 50]], [[92, 104, 116], [60, 58, 62]], [[206, 120, 48], [62, 84, 128]], [[74, 128, 118], [46, 52, 66]]];
+function person(c, x, y, h, pose, t, col, k, dir = 1) { // k: light
+  const u = h / 10, S = v => rgb(v.map(q => q * k)), skin = [222, 178, 146], [top, legs] = col, L = (w, ...p) => line(c, w, ...p.map((v, i) => i % 2 ? y + v * u : x + v * u * dir)); c.lineCap = 'round'; c.lineJoin = 'round';
+  const sw = Math.sin(t * 5.4), sit = pose === 'sit', by = sit ? 2.6 : 0, hip = -4.6 + by, sho = -7.9 + by, head = -9.2 + by; c.strokeStyle = S(legs);
+  if (sit) { L(1.25 * u, 0, hip, 2.1, hip - .1, 2.2, 0); L(1.25 * u, 0, hip, 1.7, hip + .2, 1.6, 0); }
+  else if (pose === 'walk' || pose === 'carry') { L(1.25 * u, 0, hip, 1.6 * sw, 0); L(1.25 * u, 0, hip, -1.6 * sw, 0); } else { L(1.25 * u, 0, hip, .7, 0); L(1.25 * u, 0, hip, -.7, 0); }
+  const lean = pose === 'chop' ? .5 + .5 * Math.sin(t * 3) : pose === 'carry' ? .5 : pose === 'dig' ? 1.6 : 0; c.strokeStyle = S(top); L(2.5 * u, 0, hip + .4, lean, sho + .6);
+  c.strokeStyle = S(top.map(v => v * .86)); const sx = lean, sy = sho + .4;
+  if (pose === 'chop') { const a = Math.sin(t * 3), e = -1.5 + 1.75 * Math.max(-.75, a), hx = sx + Math.cos(e) * 3, hy = sy + Math.sin(e) * 3; L(.95 * u, sx, sy, hx, hy); c.strokeStyle = S([124, 92, 60]); L(.45 * u, hx, hy, sx + Math.cos(e + .25) * 6.4, sy + Math.sin(e + .25) * 6.4); c.strokeStyle = S([120, 122, 126]); L(1.1 * u, sx + Math.cos(e + .2) * 6, sy + Math.sin(e + .2) * 6, sx + Math.cos(e + .42) * 6.2, sy + Math.sin(e + .42) * 6.2); }
+  else if (pose === 'carry') { L(.95 * u, sx, sy, sx + 1.4, sy - .6, sx + .6, sy - 1.4); c.strokeStyle = S([128, 96, 64]); L(1.15 * u, sx - 6, sy - 1, sx + 6.5, sy - 1.5); }
+  else if (pose === 'fish') { L(.95 * u, sx, sy, sx + 2.4, sy + 1.3); c.strokeStyle = S([118, 92, 62]); L(.3 * u, sx + 1.6, sy + 1.7, sx + 10.5, sy - 3.4); c.strokeStyle = rgb([230, 232, 236].map(q => q * k), .5); L(.12 * u, sx + 10.5, sy - 3.4, sx + 10.8 + Math.sin(t * .7) * .3, 3); }
+  else if (pose === 'walk') { L(.95 * u, sx, sy, -1.3 * sw, sy + 3); L(.95 * u, sx, sy, 1.3 * sw, sy + 3); } else if (sit) L(.95 * u, sx, sy, 2.2, sy + 1.9 + Math.sin(t * .8) * .2);
+  else if (pose === 'dig') { L(.95 * u, sx, sy, sx + 1.2, sy + 2.8); c.strokeStyle = S([118, 92, 62]); L(.4 * u, sx + .4, sy + 1, sx + 2.8, -.3 + Math.sin(t * 2.6) * .7); } else { L(.95 * u, sx, sy, sx + 1.1, sy + 2.9); L(.95 * u, sx, sy, sx - 1, sy + 2.9); }
+  c.fillStyle = S(skin); c.beginPath(); c.arc(x + (lean * 1.15 + .1) * u * dir, y + head * u, 1.02 * u, 0, TAU); c.fill(); c.fillStyle = S([86, 60, 40]); c.beginPath(); c.arc(x + (lean * 1.15 - .1) * u * dir, y + (head - .28) * u, 1.04 * u, Math.PI * .95, TAU * 1.02); c.fill();
+}
+function beast(c, x, y, s, kind, t, k, dir) { // dog, cow or sheep
+  const S = v => rgb(v.map(q => q * k)), C = kind === 'dog' ? [[176, 142, 100], [140, 108, 74]] : kind === 'sheep' ? [[206, 200, 186], [70, 62, 56]] : [[122, 80, 58], [88, 60, 46]], X = v => x + v * s * dir, Y = v => y + v * s, nod = kind === 'dog' ? 0 : (Math.sin(t * .35) > .1 ? 1 : .15); c.lineCap = 'round'; c.strokeStyle = S(C[1]);
+  const sw = kind === 'dog' ? Math.sin(t * 9) * .5 : 0; for (const [q, d] of [[-1.5, 1], [-1.1, -1], [1.2, -1], [1.6, 1]]) line(c, .34 * s, X(q), Y(-1.6), X(q + sw * d), Y(0)); c.fillStyle = S(C[0]); c.beginPath(); c.ellipse(X(0), Y(-2.2), 2.1 * s, (kind === 'sheep' ? 1.15 : .92) * s, 0, 0, TAU); c.fill(); const hy = mix(-3.3, -1, nod); c.strokeStyle = S(C[kind === 'sheep' ? 1 : 0]); line(c, .8 * s, X(1.7), Y(-2.5), X(2.6), Y(hy)); c.fillStyle = S(C[kind === 'sheep' ? 1 : 0]); c.beginPath(); c.ellipse(X(2.9), Y(hy + .05), .75 * s, .45 * s, dir * .3, 0, TAU); c.fill(); c.strokeStyle = S(C[0]); line(c, .22 * s, X(-2), Y(-2.5), X(-2.7), Y(kind === 'dog' ? -3.4 : -1.2));
+}
+function boat(c, x, y, kind, u, k) {
+  const S = v => rgb(v.map(q => q * k)), hull = (l, h, col, rise) => { c.fillStyle = S(col); c.beginPath(); c.moveTo(x - l / 2, y - h - rise); c.quadraticCurveTo(x - l * .42, y + .3 * u, x - l * .25, y + .3 * u); c.lineTo(x + l * .25, y + .3 * u); c.quadraticCurveTo(x + l * .42, y + .3 * u, x + l / 2, y - h - rise); c.quadraticCurveTo(x, y - h + rise * .3, x - l / 2, y - h - rise); c.closePath(); c.fill(); };
+  if (kind === 'log') { c.fillStyle = S([104, 78, 54]); c.beginPath(); c.moveTo(x - 5.4 * u, y - .75 * u); c.quadraticCurveTo(x - 5.2 * u, y + .3 * u, x - 4 * u, y + .3 * u); c.lineTo(x + 4.2 * u, y + .3 * u); c.quadraticCurveTo(x + 5.4 * u, y + .3 * u, x + 5.8 * u, y - .9 * u); c.lineTo(x + 4.6 * u, y - .55 * u); c.lineTo(x - 4.4 * u, y - .55 * u); c.closePath(); c.fill(); }
+  else if (kind === 'viking') { hull(13 * u, .9 * u, [118, 82, 54], 1.5 * u); c.strokeStyle = S([84, 58, 40]); for (let i = 0; i < 2; i++) { c.lineWidth = .1 * u; c.beginPath(); c.moveTo(x - (6 - i * .5) * u, y - (1.7 - i * .7) * u); c.quadraticCurveTo(x, y + (.15 + i * .2) * u, x + (6 - i * .5) * u, y - (1.7 - i * .7) * u); c.stroke(); } line(c, .24 * u, x, y, x, y - 9 * u); c.strokeStyle = S([196, 178, 146]); line(c, .75 * u, x - 3.2 * u, y - 8 * u, x + 3.2 * u, y - 8 * u); }
+  else if (kind === 'row') { hull(8.4 * u, .8 * u, [150, 112, 74], .4 * u); c.strokeStyle = S([92, 66, 46]); line(c, .16 * u, x - 4 * u, y - .7 * u, x, y - .35 * u, x + 4 * u, y - .7 * u); }
+  else { hull(10 * u, 1.1 * u, [234, 234, 230], .25 * u); c.fillStyle = S([168, 40, 34]); c.fillRect(x - 4 * u, y - .55 * u, 8 * u, .22 * u); c.fillStyle = S([92, 116, 134]); poly(c, [[x - .4 * u, y - 1.2 * u], [x + .3 * u, y - 2.3 * u], [x + .7 * u, y - 2.3 * u], [x + .8 * u, y - 1.2 * u]]); c.fill(); c.fillStyle = S([40, 42, 46]); c.fillRect(x - 5.4 * u, y - 2 * u, .8 * u, 1.9 * u); }
+}
+function campfire(c, x, y, T, P, hot) {
+  const u = U, k = .35 + .65 * P.day; c.strokeStyle = rgb([92, 66, 46].map(v => v * k)); c.lineCap = 'round'; line(c, .5 * u, x - 1.2 * u, y + .1 * u, x + .9 * u, y - .4 * u); line(c, .5 * u, x + 1.2 * u, y + .1 * u, x - .9 * u, y - .4 * u); c.fillStyle = rgb([120, 116, 112].map(v => v * k)); for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(x + (i - 2.5) * .75 * u, y + .35 * u, .42 * u, .28 * u, 0, 0, TAU); c.fill(); }
+  if (hot < .02) return; const beat = 1 + snd.bass * .9; c.globalCompositeOperation = 'lighter'; const n = 1 - P.day * .85, fl = .9 + .1 * Math.sin(T * 11) * Math.sin(T * 7.3), r = 17 * u * fl * beat; let q = c.createRadialGradient(x, y - u, 0, x, y - u, r); q.addColorStop(0, `rgba(255,150,60,${.5 * n * hot + .06})`); q.addColorStop(1, 'rgba(255,110,30,0)'); c.fillStyle = q; c.fillRect(x - r, y - r - u, r * 2, r * 2);
+  for (let i = 0; i < 6; i++) { const w = (.62 + .3 * Math.sin(i * 2.1)) * u, h = (1.7 + 1.1 * Math.sin(T * (5 + i) + i * 1.7) + (i === 2 || i === 3 ? 1.3 : 0)) * u * hot * beat, fx = x + (i - 2.5) * .42 * u, tip = fx + Math.sin(T * 3 + i) * .4 * u + wx.wind * .07 * u; c.fillStyle = i % 2 ? 'rgba(255,196,84,.62)' : 'rgba(255,112,34,.6)'; c.beginPath(); c.moveTo(fx - w, y); c.quadraticCurveTo(fx - w, y - h * .5, tip, y - Math.max(.4 * u, h)); c.quadraticCurveTo(fx + w, y - h * .5, fx + w, y); c.closePath(); c.fill(); }
+  for (let i = 0; i < 7; i++) { const t = (T * .35 + i / 7) % 1; c.fillStyle = `rgba(255,180,90,${(1 - t) * n * hot})`; c.fillRect(x + Math.sin(i * 5 + t * 6) * 1.4 * u + wx.wind * t * .8 * u, y - (1 + t * 9) * u, .16 * u, .16 * u); } c.globalCompositeOperation = 'source-over';
+}
+const stroll = (T, a, b, v, ph) => { const len = Math.abs(b - a) / v, rest = 5, t = (T + ph) % (2 * (len + rest)), back = t > len + rest, q = back ? t - len - rest : t; return { x: back ? mix(b, a, clamp(q / len)) : mix(a, b, clamp(q / len)), go: q < len, dir: (b > a ? 1 : -1) * (back ? -1 : 1) }; };
+function drawLife(c, P, d, T, alt, h) {
+  const u = U, cx = scene.cx, hr = d.getHours() + d.getMinutes() / 60, i = h.i, b = scene.build, k = mix(.2, 1, P.day), wet = wx.rain > .35 || wx.snow > .6, light = alt > -5, up = hr > 5.5 && hr < 22.5 && !wet, day = up && light, eve = up && alt < 3 && hr > 15, col = DRESS[i], other = col && [col[1].map(v => v * 1.25), col[0].map(v => v * .7)], y1 = hz - 2 * u, y2 = hz - 1.4 * u, H1 = 3.5 * u;
+  if (scene.flag) { const [fx, fy] = scene.flag, w = 5 * u, hh = 3.1 * u; for (let q = 0; q < 14; q++) { const t = q / 14, dy = Math.sin(T * 3.2 - t * 5) * .35 * u * t * clamp(wx.wind / 4) + t * t * hh * .9 * (1 - clamp(wx.wind / 4)), X = fx + t * w * (.45 + .55 * clamp(wx.wind / 4)), sw = w / 14 + 1, band = t > .28 && t < .42; c.fillStyle = rgb((band ? [250, 204, 40] : [20, 92, 160]).map(v => v * k)); c.fillRect(X, fy + dy, sw, hh); if (!band) { c.fillStyle = rgb([250, 204, 40].map(v => v * k)); c.fillRect(X, fy + dy + hh * .4, sw, hh * .2); } } }
+  if (i === 0) return;
+  const settled = i > 1 || h.s > .3, by = y => y + Math.sin(T * .9) * .12 * u;
+  // boats: a dugout, a clinker-built boat, a rowing boat, a motor boat
+  const kind = i < 2 ? null : i < 6 ? 'log' : i === 6 ? 'viking' : i < 11 ? 'row' : 'motor', out = kind && day && !wx.fog && (hr < 11 || hr > 16) && i < 12, bx = out ? cx + (38 + 7 * Math.sin(T * .03)) * u : cx + (i >= 8 ? 31.5 : 29.5) * u;
+  if (kind && !(P.day < .02 && out)) { if (out) person(c, bx - u, by(hz) - .5 * u, H1, i < 11 || hr > 17 ? 'fish' : 'stand', T, other, k, 1); boat(c, bx, by(hz), kind, u, k); }
+  // the fire
+  const fx = cx + (i < 3 ? -7.5 : -13.5) * u, fy = hz - 1.7 * u, begun = i > 1 ? 1 : smooth(.26, .32, h.s), burning = begun * (i < 3 ? (wx.rain > .7 ? .4 : 1) : i === 3 || b < 1 && i < 9 ? (up ? 1 : .15) : eve && (i < 8 || i > 10) ? 1 : 0);
+  if (begun > 0 && (i < 8 || burning > 0)) { campfire(c, fx, fy, T, P, burning); if (burning > .1) smokeAt(c, P, T, fx, fy - 2 * u, .8); }
+  const list = [];
+  // work: felling, carrying and raising
+  if (day && b < 1 && (i > 1 || h.s > .05)) { list.push(['chop', cx - 19.5 * u, y1 - .6 * u, 1, T, col]); if (b > .02) { const s = stroll(T, -15, -3, 1.5, 0); list.push([s.dir > 0 && s.go ? 'carry' : s.go ? 'walk' : 'stand', cx + s.x * u, y1, s.dir, T, other]); list.push(['chop', cx + 8.5 * u, y1 - .5 * u, -1, T * 1.5 + 2, col]); } }
+  if (settled && b >= 1) {
+    if (day) { const s = stroll(T, -11, 13, 1.25, 7); list.push([s.go ? 'walk' : 'stand', cx + s.x * u, y1, s.dir, T, other]);
+      if (i < 11 && hr > 7 && hr < 18) list.push([i < 3 ? 'stand' : 'dig', cx + 13.4 * u, y1 - .3 * u, 1, T + 1, col]);
+      if (hr > 9 && hr < 19) { const q = stroll(T, -4, 5, 2.4, 3); list.push([q.go ? 'walk' : 'stand', cx + q.x * u, y2, q.dir, T * 1.35, col, .64]); }
+      if (i >= 8 && hr > 13 && hr < 20) list.push(['fish', cx + 26.6 * u, hz - 1.5 * u, 1, T, col]); }
+  }
+  if (up && burning > .5 && begun >= 1 && (i < 3 || eve)) { list.push(['sit', fx - 3.6 * u, fy + .3 * u, 1, T, col]); if (b >= 1 || eve) list.push(['sit', fx + 3.6 * u, fy + .3 * u, -1, T + 2, other]); }
+  for (const [pose, x, y, dir, t, cl, sc = 1] of list) person(c, x, y, H1 * sc, pose, t, cl, Math.max(k, burning > .5 && Math.abs(x - fx) < 6 * u ? .62 : 0), dir);
+  if (day && i > 1) { const s = stroll(T, -9, 11, 3, 15); beast(c, cx + s.x * u, y2 + .3 * u, .44 * u, 'dog', s.go ? T : 0, k, s.dir); }
+  if (light && !wet && i >= 3 && i <= 9 && b >= 1 && wx.ground < .4) { beast(c, cx + (22.4 + Math.sin(T * .012) * 1.5) * u, hz - 1.6 * u, .72 * u, 'cow', T, k, -1); beast(c, cx + (-21.6 + Math.sin(T * .017) * 1.8) * u, hz - 1.5 * u, .72 * u, i > 4 ? 'sheep' : 'cow', T + 9, k, 1); if (i > 4) beast(c, cx + (-24.6 + Math.sin(T * .014 + 2) * 1.2) * u, hz - 1.4 * u, .5 * u, 'sheep', T + 4, k, -1); }
+  if (i === 12 && P.day < .4) { c.fillStyle = 'rgba(255,214,150,.9)'; for (let q = 0; q < 5; q++) { c.beginPath(); c.arc(cx + (14.5 + q * 3) * u, hz - 1.9 * u, .2 * u, 0, TAU); c.fill(); } } // lamps on the jetty
+}
+function smokeAt(c, P, T, x, y, s) { for (let i = 0; i < 12; i++) { const t = (T * .055 + i / 12) % 1; c.fillStyle = rgb(blend(P.hor, [205, 208, 214], .4 * P.day + .1), .2 * s * (1 - t) * Math.min(1, t * 8)); c.beginPath(); c.arc(x + t * t * (2 + wx.wind * 3) * U + Math.sin(T * .4 + t * 7) * U * t, y - t * 19 * U * s, (.55 + t * 2.7) * U * s, 0, TAU); c.fill(); } }
+function turbines(c, P, T, h) { const a = h.i === 12 ? smooth(.1, .4, h.s) : 0; if (!a) return; c.strokeStyle = rgb(blend(P.hor, P.day > .5 ? [250, 252, 254] : P.far, .5), a); c.lineCap = 'round'; [[.60, 13], [.67, 15], [.745, 12]].forEach(([x, hh], n) => { const X = x * W, y = hz - 25 * U, Y = y - hh * U * .5; line(c, .28 * U, X, y + 6 * U, X, Y); for (let q = 0; q < 3; q++) { const r = T * (.35 + wx.wind * .06) + q * TAU / 3 + n; line(c, .2 * U, X, Y, X + Math.cos(r) * 4 * U, Y + Math.sin(r) * 4 * U); } if (P.day < .3 && Math.sin(T * 2.2) > .2) { c.fillStyle = 'rgba(255,60,50,.8)'; c.beginPath(); c.arc(X, Y, .22 * U, 0, TAU); c.fill(); } }); }
+
 let cloudT = 0; const AU = document.createElement('canvas');
 function paintClouds(P, lowlight) {
   const body = blend(P.mid, [252, 252, 254], .62 * P.day * (1 - wx.cloud * .5)), under = blend(blend(body, P.top, .3), blend([255, 138, 92], P.hor, .3), lowlight * .8);
@@ -345,7 +596,7 @@ window.dager = {
   pause(p) { paused = !!p; if (!p) { last = performance.now(); dirty = true; if (!real.ok || Date.now() - wxTime > 15 * 60000) getWeather(); } },
   /** With ?still: true once the weather is in the picture, so it can be photographed. */
   ready: () => stillFrom >= 0 && frames > stillFrom + 4,
-  /** Takes over settings: { lat, lon, sens, wx }. */
+  /** Takes over settings: { lat, lon, sens, wx, age, pace }. */
   set(c) { const moved = c.lat !== cfg.lat || c.lon !== cfg.lon; for (const k in cfg) if (k in c) cfg[k] = c[k]; dirty = true; if (moved) getWeather(); }
 };
 
@@ -354,14 +605,15 @@ let last = performance.now(), T = 0, saveT = 0, birdT = 20;
 function frame(now) {
   frames++;
   const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt * (calm ? .15 : 1);
-  const d = when(), S = sky(d), w = target(); hear(dt);
+  const d = when(), S = sky(d), w = target(), ch = chapter(d); hear(dt);
   const r = wxFirst ? 1 : dt * .5; for (const k in wx) wx[k] += (w[k] - wx[k]) * Math.min(1, r); wxFirst = false;
   mem.bend += (clamp((wx.wind - 5) / 8) - mem.bend) * dt / 40000;
   const P = palette(S.sun.alt, smooth(-4, -12, S.sun.alt) * smooth(0, 20, S.moon.alt) * S.lit * (1 - wx.cloud * .8));
-  if (dirty || now - landT > (dayRun || snd.sat > .05 ? 300 : 4000)) { drawLand(P, d, S.sun.alt); landT = now; dirty = false; }
-  const [sx, sy, mx, my] = drawSky(P, S, d, T); sg.drawImage(land, 0, 0);
-  // smoke from the chimney when it's cold or the light is on
-  const mo = season(d); if (mo < 4 || mo > 9 || scene.lit) for (let i = 0; i < 12; i++) { const t = (T * .055 + i / 12) % 1; sg.fillStyle = rgb(blend(P.hor, [205, 208, 214], .4 * P.day + .1), .2 * (1 - t) * Math.min(1, t * 8)); sg.beginPath(); sg.arc(scene.chim[0] + t * t * (2 + wx.wind * 3) * U + Math.sin(T * .4 + t * 7) * U * t, scene.chim[1] - t * 19 * U, (.55 + t * 2.7) * U, 0, TAU); sg.fill(); }
+  if (dirty || now - landT > (histRun ? 110 : dayRun || snd.sat > .05 ? 300 : 4000)) { drawLand(P, d, S.sun.alt, ch); landT = now; dirty = false; }
+  const [sx, sy, mx, my] = drawSky(P, S, d, T); turbines(sg, P, T, ch); sg.drawImage(land, 0, 0);
+  // smoke: all day from an open hearth, later when it's cold or the light is on
+  const mo = season(d); if (mo < 4 || mo > 9 || scene.lit || ch.i < 9) for (const p of scene.smoke) smokeAt(sg, P, T, p[0], p[1], scene.lit || mo < 4 || mo > 9 ? 1 : .6);
+  drawLife(sg, P, d, T, S.sun.alt, ch);
   if ((birdT -= dt) < 0) { birdT = 50 + Math.random() * 120; if (S.sun.alt > -2 && !wx.rain) bird('', mo > 2.5 && mo < 4.5 || mo > 8 && mo < 10 ? 5 + Math.random() * 8 : 1 + Math.random() * 3); }
   drawBirds(sg, P, dt, T);
   // mist over the water, moved by the bass
@@ -388,6 +640,7 @@ function frame(now) {
   if (wx.fog > .05) { g.fillStyle = rgb(P.hor, wx.fog * .2); g.fillRect(0, 0, W, H); }
   q = g.createRadialGradient(W / 2, H * .48, Math.min(W, H) * .45, W / 2, H * .5, Math.max(W, H) * .78); q.addColorStop(0, 'rgba(4,8,18,0)'); q.addColorStop(1, 'rgba(4,8,18,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H);
   if (now - saveT > 60000) { saveT = now; mem.t = Date.now(); store('mem', mem); }
+  if (histRun && now - histRun > AGES.length * HIST * 1000 - 200) endHistory();
   if (dayRun && now - dayRun.t0 > 60000) { shift = 0; dayRun = null; dirty = true; $('day').classList.remove('on'); }
   if (!document.body.classList.contains('idle') && now - infoT > 500) info(d, S);
 }
@@ -396,6 +649,7 @@ function frame(now) {
 let infoT = 0, msgT, idleT;
 function info(d = when(), S = sky(d)) {
   infoT = performance.now(); const p = n => String(n).padStart(2, '0'), a = S.sun.alt, moonTxt = ['new moon', 'waxing crescent', 'first quarter', 'waxing moon', 'full moon', 'waning moon', 'last quarter', 'waning crescent'][Math.round(S.age * 8) % 8];
+  const ch = chapter(d); $('age').textContent = `${AGES[ch.i].name}, ${yearText(ch)}`;
   $('now').textContent = `${p(d.getHours())}:${p(d.getMinutes())}, ${a > 6 ? 'daylight' : a > -.8 ? 'low sun' : a > -6 ? 'dusk light' : a > -14 ? 'deep twilight' : 'night'}, ${moonTxt}`;
   if (document.activeElement !== $('hour')) $('hour').value = d.getHours() * 60 + d.getMinutes();
   if (document.activeElement !== $('date')) $('date').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -409,14 +663,19 @@ const tog = (k, f) => $(k).onclick = () => snd.on === k ? off() : f();
 tog('mic', useMic); tog('pc', usePc); tog('tune', useTune); tog('file', () => $('pick').click());
 $('pick').onchange = e => { if (e.target.files[0]) useFile(e.target.files[0]); e.target.value = ''; };
 if (!navigator.mediaDevices?.getDisplayMedia || self !== top || /Android|iPhone|iPad/.test(navigator.userAgent)) $('pc').hidden = true;
-$('day').onclick = () => { if (dayRun) { dayRun = null; shift = 0; } else dayRun = { from: +when(), t0: performance.now() }; dirty = true; $('day').classList.toggle('on', !!dayRun); };
+function endHistory() { histRun = null; dirty = true; $('hist').classList.remove('on'); }
+$('hist').onclick = () => { if (histRun) return endHistory(); dayRun = null; $('day').classList.remove('on'); histRun = performance.now(); dirty = true; $('hist').classList.add('on'); };
+AGES.forEach(a => $('agesel').add(new Option(a.name, a.id)));
+const showAge = () => { $('agesel').value = AGES.some(a => a.id === cfg.age) ? cfg.age : 'auto'; $('pace').value = PACES.includes(cfg.pace) ? cfg.pace : 'month'; $('pacebox').hidden = $('agesel').value !== 'auto'; };
+for (const [el, k] of [['agesel', 'age'], ['pace', 'pace']]) $(el).onchange = e => { cfg[k] = e.target.value; endHistory(); saveCfg(); showAge(); info(); }; showAge();
+$('day').onclick = () => { endHistory(); if (dayRun) { dayRun = null; shift = 0; } else dayRun = { from: +when(), t0: performance.now() }; dirty = true; $('day').classList.toggle('on', !!dayRun); };
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => say('Full screen isn’t available here.'));
 $('more').onclick = () => { $('set').hidden = !$('set').hidden; $('more').setAttribute('aria-expanded', !$('set').hidden); document.body.classList.toggle('open', !$('set').hidden); wake(); };
-function goTo() { const m = +$('hour').value, v = $('date').value.split('-').map(Number); if (v.length < 3 || !v[0]) return; dayRun = null; $('day').classList.remove('on'); shift = new Date(v[0], v[1] - 1, v[2], m / 60 | 0, m % 60) - Date.now(); dirty = true; }
+function goTo() { const m = +$('hour').value, v = $('date').value.split('-').map(Number); if (v.length < 3 || !v[0]) return; dayRun = null; endHistory(); $('day').classList.remove('on'); shift = new Date(v[0], v[1] - 1, v[2], m / 60 | 0, m % 60) - Date.now(); dirty = true; }
 $('hour').oninput = goTo; $('date').onchange = goTo;
 $('here').onclick = () => { const no = () => say('Your position isn’t available here. Type it in instead.'); if (!navigator.geolocation) return no(); navigator.geolocation.getCurrentPosition(p => { cfg.lat = $('lat').value = Math.round(p.coords.latitude * 10) / 10; cfg.lon = $('lon').value = Math.round(p.coords.longitude * 10) / 10; saveCfg(); dirty = true; getWeather(); say('Place set.'); }, no, { timeout: 20000, maximumAge: 36e5 }); };
 if (app) { $('wallbtn').hidden = false; $('full').hidden = true; $('wallbtn').onclick = () => app.setWallpaper(); }
-$('live').onclick = () => { shift = 0; dayRun = null; dirty = true; $('day').classList.remove('on'); info(); };
+$('live').onclick = () => { shift = 0; dayRun = null; endHistory(); dirty = true; $('day').classList.remove('on'); info(); };
 $('wx').value = PRE[cfg.wx] ? cfg.wx : 'auto'; $('wx').onchange = e => { cfg.wx = e.target.value; saveCfg(); dirty = true; info(); };
 for (const k of ['lat', 'lon']) { $(k).value = cfg[k]; $(k).onchange = e => { const v = clamp(+e.target.value, +e.target.min, +e.target.max); if (e.target.value === '') return; cfg[k] = e.target.value = v; saveCfg(); dirty = true; getWeather(); }; }
 $('sens').value = cfg.sens; $('sens').oninput = e => { cfg.sens = +e.target.value; saveCfg(); };
@@ -425,6 +684,8 @@ window.livelyPropertyListener = (name, v) => {
   if (name === 'lat' || name === 'lon') { const n = parseFloat(String(v).replace(',', '.')); if (!isFinite(n)) return; cfg[name] = $(name).value = clamp(n, +$(name).min, +$(name).max); clearTimeout(wxLater); wxLater = setTimeout(getWeather, 1500); }
   else if (name === 'sens') $('sens').value = cfg.sens = clamp(+v / 100, 0, 2);
   else if (name === 'weather') $('wx').value = cfg.wx = ['auto', 'clear', 'cloud', 'rain', 'snow', 'fog'][+v] || 'auto';
+  else if (name === 'age') { cfg.age = v > 0 && AGES[v - 1] ? AGES[v - 1].id : 'auto'; showAge(); }
+  else if (name === 'pace') { cfg.pace = PACES[+v] || 'month'; showAge(); }
   else return;
   dirty = true;
 };
