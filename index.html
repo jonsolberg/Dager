@@ -55,7 +55,6 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
   <button id="tune">Built-in tune</button>
   <button id="day">Watch a day</button>
   <button id="hist">Watch the history</button>
-  <button id="wallbtn" hidden>Set as wallpaper</button>
   <button id="full">Full screen</button>
   <button id="more" aria-expanded="false">Settings</button>
 </nav>
@@ -107,7 +106,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 <script>
 {
 'use strict';
-const VERSION = '1.5.0'; // the same as versionName in android/app/build.gradle.kts, which checks it
+const VERSION = '1.5.0';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -122,8 +121,7 @@ if (Q.has('weather')) cfg.wx = Q.get('weather');
 for (const k of ['age', 'pace', 'days']) if (Q.has(k)) cfg[k] = Q.get(k);
 const mem = Object.assign({ stars: 0, bend: 0, t: Date.now() }, store('mem'));
 { const days = Math.max(0, (Date.now() - mem.t) / 864e5); mem.stars *= Math.pow(.97, days); mem.bend *= Math.pow(.9, days); mem.t = Date.now(); }
-const app = window.DagerApp || null; // the Android app
-const saveCfg = () => { store('cfg', cfg); if (app) app.changed(JSON.stringify(cfg)); };
+const saveCfg = () => store('cfg', cfg);
 
 // ---------------------------------------------------------------- time: now, a chosen moment, or a whole day in a minute
 let shift = 0, dayRun = null;
@@ -1175,7 +1173,6 @@ addEventListener('keydown', e => { if (e.key === 'Escape') panel('set', false); 
 function goTo() { const m = +$('hour').value, v = $('date').value.split('-').map(Number); if (v.length < 3 || !v[0]) return; dayRun = null; endHistory(); $('day').classList.remove('on'); shift = new Date(v[0], v[1] - 1, v[2], m / 60 | 0, m % 60) - Date.now(); dirty = true; }
 $('hour').oninput = goTo; $('date').onchange = goTo;
 $('here').onclick = () => { const no = () => say('Your position isn’t available here. Type it in instead.'); if (!navigator.geolocation) return no(); navigator.geolocation.getCurrentPosition(p => { cfg.lat = $('lat').value = Math.round(p.coords.latitude * 10) / 10; cfg.lon = $('lon').value = Math.round(p.coords.longitude * 10) / 10; saveCfg(); dirty = true; getWeather(); say('Place set.'); }, no, { timeout: 20000, maximumAge: 36e5 }); };
-if (app) { $('wallbtn').hidden = false; $('full').hidden = true; $('wallbtn').onclick = () => app.setWallpaper(); }
 $('live').onclick = () => { shift = 0; dayRun = null; endHistory(); dirty = true; $('day').classList.remove('on'); info(); };
 $('wx').value = PRE[cfg.wx] ? cfg.wx : 'auto'; $('wx').onchange = e => { cfg.wx = e.target.value; saveCfg(); dirty = true; info(); };
 for (const k of ['lat', 'lon']) { $(k).value = cfg[k]; $(k).onchange = e => { const v = clamp(+e.target.value, +e.target.min, +e.target.max); if (e.target.value === '') return; cfg[k] = e.target.value = v; saveCfg(); dirty = true; getWeather(); }; }
@@ -1192,7 +1189,7 @@ window.livelyPropertyListener = (name, v) => {
   else return;
   dirty = true;
 };
-// sounds of the place. Browsers only allow sound after a tap, so a saved level waits for the first one. The Android wallpaper stays silent
+// sounds of the place. Browsers only allow sound after a tap, so a saved level waits for the first one.
 let placeWant = Q.has('sounds') ? clamp(+Q.get('sounds') || .5) : wall ? 0 : +store('place') || 0; $('place').value = placeWant;
 $('place').oninput = e => { placeWant = +e.target.value; store('place', placeWant); setPlace(placeWant); };
 if (placeWant > 0) { if (wall) setPlace(placeWant); else for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (!bed) setPlace(placeWant); }, { once: true }); }
