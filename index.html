@@ -17,6 +17,7 @@ html,body{height:100%;margin:0;background:#0b1220;color:var(--ink);font:16px/1.4
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .ui{transition:opacity .8s}
 .idle .ui{opacity:0;pointer-events:none}
+header,nav{pointer-events:none}header button,nav button{pointer-events:auto}.idle .ui button{pointer-events:none}
 .idle{cursor:none}
 header{position:fixed;left:max(20px,3vw);top:max(16px,3vh);text-shadow:0 1px 8px rgba(0,0,0,.55)}
 h1{font-size:clamp(30px,4vw,44px);line-height:1;margin:0;font-weight:500}
@@ -39,6 +40,8 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 #set a,#about a{color:#ffd98a}
 #msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--panel);padding:10px 16px;border-radius:4px;max-width:calc(100vw - 32px);opacity:0;transition:opacity .5s;pointer-events:none}
 #msg.show{opacity:1}
+#tip{position:fixed;left:0;top:0;width:max-content;max-width:min(270px,calc(100vw - 24px));background:var(--panel);padding:9px 13px 10px;border-radius:4px;border-left:3px solid #a8322a;opacity:0;transition:opacity .25s;pointer-events:none}#tip.show{opacity:1}#tip b,#tip span{display:block}#tip b{font-weight:500;font-size:17px}#tip span{font-size:15px;color:#c9d2da}
+.dayrow{display:grid;grid-template-columns:62px 82px 1fr 44px;gap:6px;margin-bottom:6px}.dayrow button{padding:0;background:#26374a}.dayrow label{grid-column:1/4;margin:0;display:flex;align-items:center;gap:8px;min-height:32px;font-size:15px}.dayrow input[type=checkbox]{width:20px;min-height:20px;accent-color:#ffd98a}
 @media(max-width:700px),(max-height:500px){nav{gap:6px}button{padding:0 12px}.open nav button:not(#more){display:none}}
 </style>
 </head>
@@ -59,7 +62,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 <section id="set" class="ui" hidden>
   <label for="agesel">Age</label>
   <select id="agesel"><option value="auto">Changes by itself</option></select>
-  <div id="pacebox"><label for="pace">From the ice to today in</label>
+  <div id="pacebox"><label for="pace">The whole history in</label>
   <select id="pace"><option value="day">A day</option><option value="week">A week</option><option value="month">A month</option><option value="year">A year</option></select></div>
   <label for="hour">Time of day</label>
   <input id="hour" type="range" min="0" max="1439" step="1">
@@ -67,7 +70,8 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
     <div><label for="date">Date</label><input id="date" type="date"></div>
     <div><label for="wx">Weather</label><select id="wx">
       <option value="auto">Real weather</option><option value="clear">Clear</option><option value="cloud">Cloudy</option>
-      <option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option></select></div>
+      <option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option>
+      <option value="showers">Sun and showers</option><option value="thunder">Thunder</option></select></div>
   </div>
   <div class="two">
     <div><label for="lat">Latitude</label><input id="lat" type="number" min="-66" max="70" step="0.1"></div>
@@ -76,27 +80,34 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
   <button id="here" style="width:100%;margin-top:10px;background:#26374a">Use my position</button>
   <label for="sens">How strongly it answers sound</label>
   <input id="sens" type="range" min="0" max="2" step="0.05">
+  <label for="place">Sounds of the place</label>
+  <input id="place" type="range" min="0" max="1" step="0.05" value="0">
+  <label id="dayslab">Your own dates</label>
+  <div id="days" role="group" aria-labelledby="dayslab"></div>
+  <button id="addday" style="width:100%;margin-top:6px;background:#26374a">Add a date</button>
   <button id="live" style="width:100%;margin-top:14px;background:#26374a">Back to now</button>
   <p id="wxinfo"></p>
-  <p>Sound is only measured, never recorded or sent. The place goes to Open-Meteo to get the weather. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+  <p>Sound is only measured, never recorded or sent. Your dates stay on this device. The place goes to Open-Meteo to get the weather. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
 </section>
 <section id="about" class="ui" aria-labelledby="abouth" hidden>
   <h2 id="abouth">Dager <span id="version"></span></h2>
   <p>A lake where people settle and change the land over 16,500 years, under the real sun, moon and weather.</p>
+  <p>Tap something in the picture to see what it is.</p>
   <ul>
     <li><a href="https://github.com/jonsolberg/Dager" target="_blank" rel="noopener">Dager on GitHub</a></li>
     <li><a href="https://ko-fi.com/jonsolberg" target="_blank" rel="noopener">Support me</a></li>
     <li><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">License: GPL v3 or later</a></li>
   </ul>
-  <p>© 2026 Jon Solberg. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+  <p>© 2026 Jon Solberg. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Northern lights from <a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener">NOAA</a>.</p>
   <button id="aboutx" style="width:100%;margin-top:14px;background:#26374a">Close</button>
 </section>
 <input id="pick" type="file" accept="audio/*" hidden>
+<div id="tip" role="status"><b></b><span></span></div>
 <div id="msg" role="status"></div>
 <script>
 {
 'use strict';
-const VERSION = '1.4.1'; // the same as versionName in android/app/build.gradle.kts, which checks it
+const VERSION = '1.5.0'; // the same as versionName in android/app/build.gradle.kts, which checks it
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -105,10 +116,10 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t *
 
 // ---------------------------------------------------------------- settings, and what the picture remembers
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('dager-' + k)); localStorage.setItem('dager-' + k, JSON.stringify(v)); } catch (e) { return null; } };
-const cfg = Object.assign({ lat: 57.7, lon: 12, sens: 1, wx: 'auto', age: 'auto', pace: 'month' }, store('cfg'));
+const cfg = Object.assign({ lat: 57.7, lon: 12, sens: 1, wx: 'auto', age: 'auto', pace: 'month', days: '' }, store('cfg'));
 for (const k of ['lat', 'lon', 'sens']) if (Q.has(k) && isFinite(+Q.get(k))) cfg[k] = +Q.get(k);
 if (Q.has('weather')) cfg.wx = Q.get('weather');
-for (const k of ['age', 'pace']) if (Q.has(k)) cfg[k] = Q.get(k);
+for (const k of ['age', 'pace', 'days']) if (Q.has(k)) cfg[k] = Q.get(k);
 const mem = Object.assign({ stars: 0, bend: 0, t: Date.now() }, store('mem'));
 { const days = Math.max(0, (Date.now() - mem.t) / 864e5); mem.stars *= Math.pow(.97, days); mem.bend *= Math.pow(.9, days); mem.t = Date.now(); }
 const app = window.DagerApp || null; // the Android app
@@ -138,17 +149,18 @@ function sky(date) {
 }
 
 // ---------------------------------------------------------------- weather
-const real = { ok: false, cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, temp: null, ground: 0 };
-const wx = { cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, ground: 0 };
+const real = { ok: false, cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, temp: null, ground: 0, thunder: 0 };
+const wx = { cloud: .25, rain: 0, snow: 0, fog: 0, wind: 2.5, ground: 0, thunder: 0 };
 let wxFirst = true, wxRetry = 0, frames = 0, stillFrom = -1;
 async function getWeather() {
+  getSpace();
   wxTime = Date.now();
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${cfg.lat}&longitude=${cfg.lon}&current=temperature_2m,cloud_cover,rain,showers,snowfall,weather_code,wind_speed_10m,snow_depth&wind_speed_unit=ms`);
     if (!r.ok) throw 0;
     const c = (await r.json()).current;
     Object.assign(real, { ok: true, cloud: c.cloud_cover / 100, rain: clamp(((c.rain || 0) + (c.showers || 0)) / .8), snow: clamp((c.snowfall || 0) / .3),
-      fog: c.weather_code === 45 || c.weather_code === 48 ? 1 : 0, wind: c.wind_speed_10m, temp: c.temperature_2m, ground: clamp((c.snow_depth || 0) / .04) });
+      fog: c.weather_code === 45 || c.weather_code === 48 ? 1 : 0, wind: c.wind_speed_10m, temp: c.temperature_2m, thunder: c.weather_code >= 95 ? 1 : 0, ground: clamp((c.snow_depth || 0) / .04) });
     if (c.weather_code >= 51 && c.weather_code <= 67 || c.weather_code >= 80 && c.weather_code <= 82) real.rain = Math.max(real.rain, .3);
     if (c.weather_code >= 71 && c.weather_code <= 77 || c.weather_code === 85 || c.weather_code === 86) real.snow = Math.max(real.snow, .4);
     store('wx', { t: Date.now(), w: real });
@@ -156,8 +168,9 @@ async function getWeather() {
   if (Q.has('still')) { wxFirst = dirty = true; stillFrom = frames; }
   info();
 }
-const PRE = { clear: { cloud: .08, wind: 2 }, cloud: { cloud: .85, wind: 4 }, rain: { cloud: .95, rain: .8, wind: 6 }, snow: { cloud: .8, snow: .8, wind: 2, ground: 1 }, fog: { cloud: .5, fog: 1, wind: .6 } };
-const target = () => histRun ? { cloud: .3, rain: 0, snow: 0, fog: 0, wind: 3, ground: 0 } : PRE[cfg.wx] ? Object.assign({ cloud: .2, rain: 0, snow: 0, fog: 0, wind: 2, ground: 0 }, PRE[cfg.wx]) : real;
+const PRE = { clear: { cloud: .08, wind: 2 }, cloud: { cloud: .85, wind: 4 }, rain: { cloud: .95, rain: .8, wind: 6 }, snow: { cloud: .8, snow: .8, wind: 2, ground: 1 }, fog: { cloud: .5, fog: 1, wind: .6 }, showers: { cloud: .5, rain: .28, wind: 3 }, thunder: { cloud: 1, rain: .7, wind: 7, thunder: 1 } };
+const histSky = () => { const r = luck('sky' + ((performance.now() - histRun) / 1000 / HIST | 0)); return { cloud: .3, rain: 0, snow: 0, fog: 0, wind: 3, ground: 0, thunder: 0, ...(r < .16 ? PRE.showers : r < .24 ? PRE.thunder : r < .32 ? { cloud: .1 } : r < .42 ? { cloud: .7, wind: 6 } : {}) }; };
+const target = () => histRun ? histSky() : PRE[cfg.wx] ? Object.assign({ cloud: .2, rain: 0, snow: 0, fog: 0, wind: 2, ground: 0, thunder: 0 }, PRE[cfg.wx]) : real;
 
 // ---------------------------------------------------------------- sound
 const snd = { bass: 0, mid: 0, high: 0, level: 0, hue: 210, sat: 0, on: null };
@@ -271,15 +284,15 @@ function spruce(c, x, y, h, col, snow, rnd, lean = 0) {
 function season(d) { const m = d.getMonth() + d.getDate() / 31; return cfg.lat < 0 ? (m + 6) % 12 : m; }
 function leaf(m) { return m < 3.9 || m > 10.3 ? null : m < 5 ? [148, 186, 84] : m < 8.4 ? [74, 122, 62] : m < 9.2 ? blend([74, 122, 62], [222, 168, 52], (m - 8.4) / .8) : [214, 140, 44]; }
 function drawLand(P, d, alt, h) {
-  const c = lg, m = season(d), rnd = rng(21), snow = wx.ground, white = blend([26, 36, 60], [236, 242, 248], P.day), day = P.day, year = yearOf(h), wild = year < -9000 ? 1 - smooth(-9620, -9400, year) : 0, iceAge = year < -9000 ? 1 - smooth(-13900, -11800, year) : 0, open = along(h, 'hills'), mixw = woods(year), lf = leaf(m); c.clearRect(0, 0, W, hz);
+  const c = lg, m = season(d), rnd = rng(21), snow = wx.ground, white = blend([26, 36, 60], [236, 242, 248], P.day), day = P.day, year = yearOf(h), wild = year < -9000 ? 1 - smooth(-9620, -9400, year) : 0, iceAge = year < -9000 ? 1 - smooth(-13900, -11800, year) : 0, open = along(h, 'hills'), mixw = woods(year), lf = leaf(m); c.clearRect(0, 0, W, hz); landHits = []; feast(d);
   for (let L = 0; L < 4; L++) { // hills, far to near
     const t = L / 3, col = blend(P.far, blend(blend(P.near, [40, 78, 50], .3 * day), blend([122, 112, 78], [128, 124, 120], iceAge).map(v => v * mix(.16, .8, day)), wild * .8), mix(t * .78, .5 + t * .4, wild)), base = hz - (30 - L * 8.2) * U * .72, amp = (8.5 - L * 1.7) * U;
     c.beginPath(); c.moveTo(0, hz); for (let x = 0; x <= W + 6; x += 5) c.lineTo(x, base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp); c.lineTo(W, hz); c.closePath();
     const gr = c.createLinearGradient(0, base - amp, 0, hz); gr.addColorStop(0, rgb(blend(col, white, snow * .55))); gr.addColorStop(1, rgb(blend(blend(col, P.hor, .42 - t * .28), white, snow * .3))); c.fillStyle = gr; c.fill();
-    if (L === 1 && iceAge > 0) glacier(c, P, iceAge, h);
+    if (L === 1 && iceAge > 0) { glacier(c, P, iceAge, h); mark(landHits, 'glacier', 0, hz - 22 * U, W, hz - 6 * U, 'sky'); }
     if (L > 1 && open < .92 && year > -3900) { c.save(); c.clip(); for (let i = 0; i < 7; i++) { const r = rng(900 + i * 7 + L + SEED * 7919 | 0), x = (i + r()) / 7 * W, y = base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp + (1.6 + r() * 2.5) * U, k = blend(col, (r() < .5 || m > 7 && m < 9) && year > -3000 ? [206, 184, 104] : [138, 164, 92], .5 * mix(.25, 1, day)); c.fillStyle = rgb(blend(k, white, snow * .8), clamp((1 - open) * 2)); c.beginPath(); c.ellipse(x, y, (7 + r() * 9) * U, (.9 + r() * .7) * U, (r() - .5) * .16, 0, TAU); c.fill(); } c.restore(); }
     if (L > 0) { const n = W / (U * (1.75 - L * .2)) | 0; for (let i = 0; i < n; i++) { const r = rng(L * 1000 + i + SEED * 7919 | 0), x = (i + r()) / n * W, ht = (1.8 + r() * 2.2) * U * (.55 + L * .42), keep = clamp((open - r()) * 14 + .5), [kind, g1] = kindOf(r(), mixw), y = base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp, q = Math.min(keep, g1); if (!open || q < .08 || L === 3 && year > 1100 && Math.abs(x - W * .8 - 2.5 * U) < 6 * U) continue; hillTree(c, kind, x, y + ht * .2, ht * mix(.4, 1, q), blend(col, P.near, .35), lf, snow > .3 && L > 1 ? rgb(white, .5) : null, r); } }
-    if (L === 3 && year > 1130) church({ c, sh: (v, k = 1) => rgb(v.map(q => q * k * mix(.24, .96, day))), roof: v => rgb(snow > .3 ? white : v.map(q => q * mix(.2, 1, day))), dark: alt < -1 && d.getHours() > 15 && d.getHours() < 21 && year > 1500 }, W * .8, base - ridge(.8, 3.1 + L * 2.4, 1 + L * .35) * amp + .3 * U, .62 * U * smooth(1130, 1180, year), year);
+    if (L === 3 && year > 1130) church({ c, sh: (v, k = 1) => rgb(v.map(q => q * k * mix(.24, .96, day))), roof: v => rgb(snow > .3 ? white : v.map(q => q * mix(.2, 1, day))), dark: alt < -1 && d.getHours() > 15 && d.getHours() < 21 && year > 1500 }, W * .8, base - ridge(.8, 3.1 + L * 2.4, 1 + L * .35) * amp + .3 * U, .62 * U * smooth(1130, 1180, year), year), mark(landHits, 'church', W * .8 - 1.5 * U, hz - 9 * U, W * .8 + 5 * U, hz - 2.5 * U, 'far');
     if (L === 2 && year > 1920 && alt < 0) { const r = rng(4242); for (let i = 0; i < 16; i++) { const x = r() * W, on = (year - 1920) / 90 > r(); if (on) { c.fillStyle = 'rgba(255,206,130,.85)'; c.fillRect(x, base - ridge(x / W, 3.1 + L * 2.4, 1 + L * .35) * amp + (1 + r() * 4) * U, .34 * U, .3 * U); } } }
   }
   // the headland, where people come to live
@@ -289,7 +302,7 @@ function drawLand(P, d, alt, h) {
   for (const s of SLOTS) {
     const x = cx + s.x * U, left = now - s.o, [kind, g1] = kindOf(s.r, mixw), ht = s.h * U * (kind === 2 ? .86 : kind === 0 ? .88 : 1), r = rng(500 + s.x * 40 | 0), col = blend(dark, P.near, .55), y = top(x) + U;
     if (left < 0) { if (felling && h.s < .45 && left > -.02) { c.save(); c.translate(x, y); c.rotate((s.x < 0 ? -1 : 1) * Math.pow(left / -.02, 2) * 1.45); tree(c, kind, 0, 0, ht, col, lf, null, r, 0); c.restore(); } else if (h.i >= AT.camp && year < -1700 && left > -.35) stumps.push(x); continue; }
-    tree(c, kind, x, y, ht * g1 * (felling ? 1 : clamp(left / .06, .2, 1)), col, lf, snow > .3 ? rgb(white, .8) : null, r, mem.bend * .06);
+    tree(c, kind, x, y, ht * g1 * (felling ? 1 : clamp(left / .06, .2, 1)), col, lf, snow > .3 ? rgb(white, .8) : null, r, mem.bend * .06); mark(landHits, ['birch', 'pine', 'oak', 'spruce'][kind], x - ht * .12, y - ht * g1 * .95, x + ht * .12, y, 'tree');
   }
   c.beginPath(); c.moveTo(cx - 36 * U, hz); for (let x = cx - 36 * U; x <= cx + 36 * U; x += 3) c.lineTo(x, top(x)); c.lineTo(cx + 36 * U, hz); c.closePath();
   const gg = c.createLinearGradient(0, hz - 5 * U, 0, hz); gg.addColorStop(0, rgb(grass)); gg.addColorStop(1, rgb(blend(grass, P.near, .75))); c.fillStyle = gg; c.fill();
@@ -298,11 +311,12 @@ function drawLand(P, d, alt, h) {
   for (const x of stumps) { const y = top(x) + 1.3 * u; c.fillStyle = sh([104, 82, 60]); c.fillRect(x - .5 * u, y - .9 * u, u, u); c.fillStyle = sh([206, 176, 128]); c.beginPath(); c.ellipse(x, y - .9 * u, .5 * u, .2 * u, 0, 0, TAU); c.fill(); }
   const E = { c, u, cx, y0: hz - 4.6 * u, sh, snow, lit, glass: lit ? '#ffcf73' : rgb(blend(P.mid, [20, 26, 34], .5)), sunUp: alt > -.8 && hr > 7, smoke: [], flag: null, turf: snow > .2 ? [120, 116, 84] : blend([128, 118, 78], lf || [112, 104, 70], .6),
     roof: (v, a = 1, k = 1) => snow > .3 ? rgb(blend(blend(white, [30, 40, 70], .12), v.map(q => q * lightK * k), .12), a) : sh(v, k, a) };
-  yard(E, h, top);
+  yard(E, h, top); traces(E, h, top);
   const id = AGES[h.i].id, was = h.i > AT.camp ? HOMES[AGES[h.i - 1].id] : null, now2 = HOMES[id], build = id === 'tundra' ? clamp((h.s - .5) / .2) : id === 'camp' ? clamp((h.s - .36) / .22) : id === 'plague' ? 1 : clamp((h.s - .12) / .4);
   if (id === 'plague') now2({ ...E, lit: false, glass: sh([24, 22, 24]) }, 1 - .66 * smooth(.08, .95, h.s)); else if (was && h.s < .12) was({ ...E, lit: false }, (id === 'croft' ? .34 : 1) * (1 - h.s / .12)); else if (now2) now2(E, build);
-  things(E, h, m, d);
-  scene = { smoke: E.smoke, lit, cx, build, flag: E.flag };
+  materials(E, h, build); things(E, h, m, d);
+  { const s = SITE[id]; if (s && build > .06) mark(landHits, id, cx + s[0] * u, E.y0 - (s[2] + s[3]) * clamp(build * 1.4) * u, cx + s[1] * u, hz - 2.6 * u, 'home', HOMEWORDS); }
+  scene = { fire: scene.fire, smoke: E.smoke, lit, cx, build, flag: E.flag };
   drawFront(P, m, white, snow, 1 - wild);
 }
 let scene = { smoke: [], lit: false, cx: 0, build: 1, flag: null };
@@ -322,7 +336,7 @@ function drawFront(P, m, white, snow, grown) { // near shore, a birch, and a tal
   }
   c.beginPath(); c.moveTo(W, H); c.lineTo(W, H - 17 * u); c.bezierCurveTo(W - 14 * u, H - 15 * u, W - 26 * u, H - 7 * u, W - 48 * u, H); c.closePath(); c.fillStyle = rgb(blend(near, white, snow * .7)); c.fill();
 }
-// ---------------------------------------------------------------- the ages: 23 chapters at the same lake
+// ---------------------------------------------------------------- the ages: 25 chapters at the same lake
 // Built after what has been found in western Sweden. One metre is about two units (U).
 // trees: how much of the headland is wooded, hills: how much of the land behind it, wear: what people have on
 const AGES = [
@@ -348,8 +362,11 @@ const AGES = [
   { id: 'fifties', name: 'The fifties', y: [1950, 1965], trees: 0.46, hills: 0.8, wear: [[186, 84, 70], [70, 80, 104]] },
   { id: 'villa', name: 'The villa years', y: [1965, 1985], trees: 0.5, hills: 0.9, wear: [[206, 120, 48], [62, 84, 128]] },
   { id: 'nineties', name: 'The nineties', y: [1985, 2005], trees: 0.52, hills: 0.93, wear: [[148, 86, 140], [60, 82, 120]] },
-  { id: 'today', name: 'Today', y: [2005, new Date().getFullYear()], trees: 0.54, hills: 0.95, wear: [[74, 128, 118], [46, 52, 66]] }];
+  { id: 'today', name: 'Today', y: [2005, new Date().getFullYear()], trees: 0.54, hills: 0.95, wear: [[74, 128, 118], [46, 52, 66]] },
+  { id: 'warm', name: 'The warm years (a guess)', y: [new Date().getFullYear(), 2120], trees: 0.62, hills: 0.93, wear: [[196, 150, 92], [92, 104, 92]] },
+  { id: 'quiet', name: 'The quiet shore (a guess)', y: [2120, 2400], trees: 0.8, hills: 1, wear: [[92, 132, 120], [120, 104, 84]] }];
 const AT = Object.fromEntries(AGES.map((a, i) => [a.id, i]));
+const GONE = new Set(['goal', 'trampoline', 'grill', 'gnome', 'jet', 'speed', 'cat', 'privy']), until = q => q[2] === 'today' && !GONE.has(q[0]) ? AGES.length - 1 : AT[q[2]]; // most of what we have today will probably be there later too
 const PACES = ['day', 'week', 'month', 'year'], HIST = 15; // seconds for each age when you watch the whole history
 let histRun = null;
 /** Which age it is, and how far into it (0 to 1). It follows the calendar, so every screen shows the same moment. */
@@ -364,12 +381,12 @@ function chapter(d) {
   x = clamp(x, 0, N - .0001); return { i: x | 0, s: x % 1 };
 }
 const yearOf = h => mix(AGES[h.i].y[0], AGES[h.i].y[1], h.s);
-function yearText(h) { const y = yearOf(h), r = Math.abs(y) > 2500 ? 100 : y < 1000 ? 50 : y < 1800 ? 10 : 1, v = Math.round(Math.abs(y) / r) * r; return y < 0 ? `about ${v} BC` : r > 1 ? `about AD ${v}` : `${v}`; }
+function yearText(h) { const y = yearOf(h), r = Math.abs(y) > 2500 ? 100 : y < 1000 ? 50 : y < 1800 ? 10 : 1, v = Math.round(Math.abs(y) / r) * r; return y < 0 ? `about ${v} BC` : r > 1 ? `about AD ${v}` : y > new Date().getFullYear() + 1 ? `about ${Math.round(y / 10) * 10}` : `${v}`; }
 const along = (h, k) => mix(AGES[Math.max(0, h.i - 1)][k], AGES[h.i][k], smooth(0, .45, h.s));
 const raised = (h, from) => h.i > from ? 1 : h.i === from ? smooth(.12, .5, h.s) : 0;
 
 // trees: birch and pine came first, then oak and lime in the warm Stone Age. Spruce is a latecomer in the south-west.
-const WOODS = [[-14500, 1, 0, 0, 0], [-9900, .9, .1, 0, 0], [-9600, .55, .45, 0, 0], [-7600, .42, .48, .1, 0], [-6000, .24, .28, .48, 0], [-2500, .28, .28, .44, 0], [0, .4, .27, .33, 0], [1000, .4, .3, .26, .04], [1600, .44, .32, .12, .12], [1850, .4, .32, .08, .2], [1950, .22, .26, .06, .46], [2030, .22, .22, .08, .48]];
+const WOODS = [[-14500, 1, 0, 0, 0], [-9900, .9, .1, 0, 0], [-9600, .55, .45, 0, 0], [-7600, .42, .48, .1, 0], [-6000, .24, .28, .48, 0], [-2500, .28, .28, .44, 0], [0, .4, .27, .33, 0], [1000, .4, .3, .26, .04], [1600, .44, .32, .12, .12], [1850, .4, .32, .08, .2], [1950, .22, .26, .06, .46], [2030, .22, .22, .08, .48], [2120, .24, .24, .28, .24], [2400, .22, .2, .5, .08]];
 function woods(y) { let i = 0; while (i < WOODS.length - 2 && y > WOODS[i + 1][0]) i++; const a = WOODS[i], b = WOODS[i + 1], t = clamp((y - a[0]) / (b[0] - a[0])); let s = 0; return [1, 2, 3, 4].map(k => s += mix(a[k], b[k], t)); }
 const kindOf = (r, w) => { let k = 0; while (k < 3 && r > w[k]) k++; let near = 1; for (let j = 0; j < 3; j++) near = Math.min(near, Math.abs(r - w[j])); return [k, clamp(.3 + near * 30, 0, 1)]; }; // a tree that is about to give way to another kind is small
 function tree(c, kind, x, y, h, col, lf, snow, rnd, lean) {
@@ -405,8 +422,57 @@ function seedOf(d) { // every screen rolls the same dice, because the calendar i
   if (Q_SEED) return +Q_SEED || 1; if (histRun) return histSeed; const y = d.getFullYear(), day = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5);
   return cfg.age !== 'auto' || cfg.pace === 'day' ? 7e6 + day : cfg.pace === 'week' ? 5e6 + Math.floor((day + 3) / 7) : cfg.pace === 'year' ? 3e6 + y : y * 12 + d.getMonth();
 }
+// ---------------------------------------------------------------- what am I looking at? one line about each thing
+const WORDS = {
+  sun: 'The sun|Where it really stands right now, seen from your place.', moon: 'The moon|Its height and phase are the real ones.', aurora: 'Northern lights|Particles from the sun make the air glow, about 100 km up.', bow: 'Rainbow|Always opposite the sun, and only when the sun is lower than 42 degrees.', glacier: 'The ice sheet|It once lay more than a kilometre thick over this land.',
+  birch: 'Birch|One of the first trees to come after the ice.', pine: 'Pine|It came early, soon after the birch.', oak: 'Oak and lime|They thrived in the warm Stone Age.', spruce: 'Spruce|A latecomer here. It has only been common for about a thousand years.',
+  church: 'The church|Small and white at first. The tower came later.', turbine: 'Wind turbines|They turn faster when it really blows outside.', mound: 'Burial mound|Someone important was buried here in the Iron Age.', dolmen: 'Dolmen|A grave of large stones, from the first farmers.', stones: 'Standing stones|Raised over Iron Age graves.', rune: 'Rune stone|Often raised in memory of someone. The runes were painted.', fish: 'Drying fish|Dried fish keeps through the winter.', fence: 'Round-pole fence|It kept the animals out of the fields, not in.', wall: 'Stone wall|Built from stones cleared out of the fields.', jetty: 'Jetty|For the boat, for washing and for swimming.', flag: 'The flag|Up only while the sun is.', pole: 'Power line|Electric light reached many farms in the 1910s and later.', car: 'Car|Cars became common in the fifties.',
+  fire: 'The fire|For warmth, food and light, and to sit around.', chop: 'At work with the axe|Every log is felled and shaped by hand.', carry: 'Carrying timber|It’s for the house.', dig: 'Digging|Working the soil by hand.', fishing: 'Fishing|The lake has always fed those who live here.', sitting: 'By the fire|A rest after the day’s work.', person: 'One of those who live here|The clothes follow the age.', build: 'Building|The house goes up from frame to walls to roof.', digger: 'Excavator|It digs for the foundation.', crane: 'Crane lorry|It lifts the roof beams into place.', drones: 'Building drones|A guess at how houses may go up.', haul: 'Hauling timber|A horse pulls the log to the site.', pile: 'Building material|The pile shrinks as the house grows.',
+  dog: 'Dog|People and dogs lived together here from the start.', cow: 'Cattle|Kept here since the first farmers.', sheep: 'Sheep|Wool for clothes, and meat.', deer: 'Reindeer|They followed the ice north, and the hunters followed them.',
+  log: 'Dugout boat|Hollowed out of a single trunk.', viking: 'Clinker-built boat|The planks overlap, which makes it light and strong.', row: 'Rowing boat|For fishing, and for getting to church.', motor: 'Motor boat|For fishing and for fun.', reeds: 'Reeds|Once used for roofs.', lanterns: 'Lanterns|It’s your day.',
+  cairn: 'Cairn|Piled up so you find your way back.', antlers: 'Reindeer antlers|Material for tools.', hide: 'Hide on a frame|Stretched and scraped before it’s sewn.', flint: 'Flint chips|Waste from making axes, knives and arrowheads.', basket: 'Basket|For berries and nuts.', nets: 'Fishing nets|Hung up to dry.', totem: 'Elk head|Heads like this were carved in the Stone Age.', pots: 'Clay pots|Pottery was common once people farmed.', quern: 'Quern|Grain is ground to flour between two stones.', ard: 'Ard|A simple plough that scratches a furrow.', skulls: 'Ox skull on a pole|What it meant, we can only guess.', carvings: 'Rock carvings|Ships were the most common picture in the Bronze Age.', bronzecairn: 'Bronze Age cairn|A grave, placed where it’s seen from far away.', loom: 'Warp-weighted loom|Clay or stone weights keep the threads tight.', smelt: 'Iron furnace|Iron was made from lake and bog ore.', shields: 'Shields|Round, with an iron boss for the hand.', banner: 'Banner|To be seen from the water.', wellsweep: 'Well sweep|A long pole with a weight lifts the bucket.', skep: 'Beehives of straw|Honey, and wax for the church’s candles.', woodpile: 'Woodpile|Next winter’s heat.', axeblock: 'Chopping block|Never far from the door.', hayrack: 'Hay on a rack|It dries even in a wet summer.', stook: 'Sheaves|The grain stands to dry before it’s threshed.', maypole: 'Midsummer pole|Dressed with leaves and flowers, and danced around.', snowman: 'Snowman|Only here when there’s real snow.', xmas: 'Christmas tree|Outside, with lights.', laundry: 'Laundry|Taken in when it rains.', pump: 'Water pump|No more buckets from the well.', churns: 'Milk churns|Waiting for the lorry from the dairy.', spark: 'Kick sled|The quickest way over snow and ice.', bicycle: 'Bicycle|It made the way to work shorter.', bench: 'Bench|For the evening sun.', pots2: 'Flower pots|Taken in before the frost.', beds: 'Kitchen garden|Cabbage, onions and herbs.', scarecrow: 'Scarecrow|The crows get used to it.', cart: 'Cart|For hay, wood and stones.', upboat: 'Boat, upside down|Turned over so the rain stays out.', privy: 'Privy|Always a bit away from the house.', playhouse: 'Playhouse|A small copy of the big one.', radio: 'Travel radio|Music by the lake.', parasol: 'Parasol|For summer days.', grill: 'Barbecue|Smoke of a newer kind.', gnome: 'Garden gnome|He watches the lawn.', flamingo: 'Plastic flamingos|They don’t migrate.', caravan: 'Caravan|Home, but somewhere else.', swing: 'Swing|Squeaks a little.', sandpit: 'Sandpit|The cat likes it too.', tyre: 'Tyre with flowers|Nothing is thrown away.', trampoline: 'Trampoline|Ties itself loose in autumn storms.', goal: 'Football goal|One against one.', greenhouse: 'Greenhouse|Tomatoes in July.', hottub: 'Hot tub|Best in cold weather.', firebowl: 'Fire bowl|The campfire is back.', hens: 'Hens|Eggs every morning.', goat: 'Goat|Eats most things.', pigs: 'Pigs|Fattened until winter.', mushrooms: 'Mushrooms|They like a wet autumn.', anthill: 'Anthill|Often on the warm side of a tree.', nestbox: 'Nesting box|For tits and flycatchers.', ruingrave: 'Graves|The Black Death reached Sweden in 1350.', ruincart: 'Abandoned cart|Nobody was left to use it.', bones: 'Bones|From an animal that died long ago.', erratic: 'Erratic boulder|The ice carried it here and left it.',
+  planter: 'Tall garden|Food grown upwards, close to the kitchen. A guess.', robot: 'Garden robot|It weeds, one plant at a time. A guess.', barrel: 'Rainwater tank|Every dry summer it matters more. A guess.', boatpod: 'Floating house|It rises and falls with the lake. A guess.',
+  t_hearth: 'Old hearth|Stones cracked by fires in the Stone Age.', t_hollow: 'Hollow in the ground|The floor of a Stone Age hut.', t_posts: 'Dark spots in the soil|Posts of a longhouse stood here. This is what archaeologists look for.', t_rosen: 'Clearance cairn|Stones someone carried off a field, long ago.', t_logboat: 'Old dugout|Left on the shore when better boats came.', t_wreck: 'Ribs of an old boat|Nobody mended it.', t_sill: 'House foundation|Only the sill stones of the old farm are left.', t_chimney: 'Old chimney|The cottage is gone, the fireplace stands.', t_cellar: 'Earth cellar|Cool in summer, free from frost in winter.', t_harrow: 'Rusty harrow|Left where the horse was unhitched.', t_piles: 'Piles of the old jetty|The new one was built beside it.', t_slab: 'Concrete slab|Someone’s terrace, long ago. A guess.', t_mast: 'Flagpole without a flag|It has stood empty for a long time. A guess.',
+  moose: 'Moose|Mostly out at dawn and dusk.', roe: 'Roe deer|Shy, and quick.', fox: 'Fox|It hunts mice in the grass.', hare: 'Hare|Here since the ice melted.', bear: 'Brown bear|It once lived in all of Sweden.', wolf: 'Wolf|Hunted until it was almost gone.', wolves: 'Wolves|A family out together.', boar: 'Wild boar|Gone for centuries, and now back.', aurochs: 'Aurochs|Wild cattle. The last one died in Poland in 1627.', lynx: 'Lynx|You rarely see it. It sees you.', badger: 'Badger|Out at night, looking for worms.', cat: 'Cat|On its way somewhere else.', geese: 'Geese|On their own way home.', rider: 'Rider|Horses came to the farms in the Bronze Age.', peddler: 'Peddler|Goods and news, carried from farm to farm.', wagon: 'Horse and wagon|On the way to market.', army: 'Soldiers|A few farms together had to keep one soldier.', cyclist: 'Cyclist|Past the lake and on.', runner: 'Runner|Once round the lake.', moped: 'Moped|Heard before it’s seen.', tractor: 'Tractor|It took over from the horse in the fifties.', mower: 'Robot mower|It never gets done.', raft: 'Raft|Logs tied together.', paddlers: 'Dugout boat|Water was the quickest road.', longship: 'Longship|Under sail when the wind is right.', sloop: 'Cargo boat|Timber, grain and gossip.', steamer: 'Steamer|It put the lake on the timetable.', timber: 'Floating timber|On its way to the sawmill.', sailboat: 'Sailing boat|Only out when there’s wind.', canoe: 'Canoe|Quiet enough to hear the birds.', speed: 'Motor boat|Late for something.', paddle: 'Paddleboard|Standing, so far.', eagle: 'White-tailed eagle|The wings are over two metres wide.', cranes: 'Cranes|They come in spring and leave in autumn.', owl: 'Owl|It flies without a sound.', bats: 'Bats|Each eats insects by the hundred every night.', biplane: 'Biplane|Everyone went outside to look.', airship: 'Airship|A rare sight in the twenties.', jet: 'Airliner|Ten kilometres up.', balloon: 'Hot-air balloon|It goes where the wind goes.', glider: 'Glider|It climbs on warm air.', comet: 'Comet|Ice and dust, lit by the sun.', swans: 'Swans|Often the same pair year after year.', ducks: 'Ducks|The green heads are the drakes.', otter: 'Otter|It likes clean water.', beaver: 'Beaver|Hunted out by the 1870s, and brought back in the 1920s.', seal: 'Ringed seal|The sea reached in here when the ice melted.', polar: 'Polar bear|Its bones have been found in southern Sweden, from the end of the Ice Age.', pike: 'Pike|It only showed itself for a moment.', bison: 'Bison|Brought back to graze the forest. A guess.', drone: 'Parcel drone|The post, more or less. A guess.', foil: 'Electric ferry|It lifts out of the water and leaves no wake. A guess.', skyship: 'Cargo airship|Slow, quiet and clean. A guess.'
+};
+const HOMEWORDS = { tundra: 'Tent of reindeer hides|Easy to move when the herd moves.', camp: 'Tent of hides|Home for a season, then on to the next place.', hut: 'Stone Age hut|A sunken floor under bent poles, covered with bark and turf.', farmers: 'The first farmhouse|Posts in the ground carry the roof. The walls are woven and covered with clay.', late: 'Late Stone Age longhouse|One row of posts in the middle holds up the ridge.', bronze: 'Bronze Age longhouse|Two rows of posts now, and more room between them.', iron: 'Iron Age longhouse|People in one end, animals in the other.', hall: 'The great hall|A chieftain’s house, built to impress guests.', viking: 'Viking Age house|The long walls curve like the sides of a ship.', medieval: 'Log house|Logs on stones, so the wood stays dry and lasts longer.', plague: 'Abandoned farm|After the Black Death many farms stood empty.', croft: 'Turf-roofed croft|Birch bark under the turf keeps the water out.', long: 'The long cottage|A room at each end, with the door between.', red: 'Red cottage|The paint is a by-product of the copper mine in Falun.', farm: 'West Swedish double house|Two rooms deep, with a glazed porch.', own: 'A home of one’s own|State loans helped ordinary people build.', funkis: 'White modernism|Flat roof, plain walls and corner windows.', fifties: 'Fifties house|Small, plastered and well planned.', villa: 'Brick villa|All on one floor, with a carport and a barbecue.', nineties: 'Nineties house|Old-time trim and a glass room.', today: 'House of today|Heat pump, solar panels and large windows.', warm: 'House under a meadow|The earth keeps it cool in hot summers. A guess.', quiet: 'Houses among the trees|Light on the ground, so the forest can go on. A guess.' };
+let landHits = [], liveHits = []; const DEPTH = { sky: 0, far: 1, tree: 2, home: 3, yard: 4, live: 5 };
+const mark = (list, id, x0, y0, x1, y1, z, words = WORDS) => { if (words[id]) list.push([words[id], Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1), DEPTH[z]]); };
+const markBox = (list, id, k, z) => { const [a, b, c, d] = k.box, px = Math.max(0, 1.5 * U - (c - a) / 2), py = Math.max(0, 1.7 * U - (d - b) / 2); if (c >= a) mark(list, id, a - px, b - py * 1.6, c + px, d + py * .4, z); };
+/** The nearest thing in front at a point of the picture. */
+function whatIs(x, y) {
+  const pad = Math.max(.4 * U, 7 * D); let best = null, score = -1;
+  for (const h of landHits.concat(liveHits)) { if (x < h[1] - pad || x > h[3] + pad || y < h[2] - pad || y > h[4] + pad) continue; const s = h[5] * 1e9 - (h[3] - h[1]) * (h[4] - h[2]); if (s > score) { score = s; best = h; } }
+  return best && best[0];
+}
+// ---------------------------------------------------------------- your own dates, written as "06-12 Name; 12-31 New Year!". An exclamation mark means fireworks
+const readDays = s => String(s || '').split(/[;\n]/).map(q => /^\s*(\d{1,2})-(\d{1,2})\s*(.*?)\s*(!?)\s*$/.exec(q)).filter(q => q && +q[1] > 0 && +q[1] < 13 && +q[2] > 0 && +q[2] < 32).map(q => ({ m: +q[1], d: +q[2], name: q[3].slice(0, 40), boom: !!q[4] }));
+const writeDays = l => l.map(q => `${String(q.m).padStart(2, '0')}-${String(q.d).padStart(2, '0')} ${q.name.replace(/[;!\n]/g, '')}${q.boom ? '!' : ''}`).join('; ');
+let party = null, partyKey = '';
+function feast(d) { // is it one of your days? 29 February counts as the 28th in other years
+  const key = d.toDateString() + cfg.days; if (key === partyKey) return party; partyKey = key; dirty = true; const leap = new Date(d.getFullYear(), 1, 29).getMonth() === 1, l = histRun ? [] : readDays(cfg.days).filter(q => q.m === d.getMonth() + 1 && (q.d === d.getDate() || q.m === 2 && q.d === 29 && !leap && d.getDate() === 28));
+  return party = l.length ? { name: l.map(q => q.name).filter(Boolean).join(', '), boom: l.some(q => q.boom) } : null;
+}
+function lanterns(c, P, T, h, d) { // a string of flags by day and lanterns by night; in the old ages, torches
+  if (!party) return; const u = U, cx = scene.cx, dark = P.day < .55, k = mix(.2, 1, P.day), lamp = (x, y, r, col) => { c.globalCompositeOperation = 'lighter'; const q = c.createRadialGradient(x, y, 0, x, y, r * 6); q.addColorStop(0, rgb(col, .42 * (1 - P.day))); q.addColorStop(1, rgb(col, 0)); c.fillStyle = q; c.fillRect(x - r * 6, y - r * 6, r * 12, r * 12); c.globalCompositeOperation = 'source-over'; };
+  if (h.i < AT.croft) { for (let i = 0; i < 7; i++) { const x = cx + (-21 + i * 7) * u, y = hz - 1.1 * u, f = 1 + .25 * Math.sin(T * 9 + i * 2); c.strokeStyle = rgb([104, 78, 54].map(v => v * k)); line(c, .26 * u, x, y, x, y - 2.6 * u); c.fillStyle = 'rgba(255,170,70,.9)'; poly(c, [[x - .3 * u, y - 2.5 * u], [x + .3 * u, y - 2.5 * u], [x + Math.sin(T * 5 + i) * .2 * u, y - (2.9 + f) * u]]); c.fill(); lamp(x, y - 3 * u, .8 * u, [255, 160, 70]); mark(liveHits, 'lanterns', x - u, y - 4 * u, x + u, y, 'yard'); } return; }
+  const COL = [[232, 74, 60], [250, 196, 70], [80, 160, 120], [90, 140, 214], [240, 236, 220]];
+  for (const [x0, y0, x1, y1] of [[-22, 9, -14.2, 10.5], [-14.2, 10.5, -4, 6.6], [6, 6.6, 18, 9.6], [18, 9.6, 27, 5]]) { const n = Math.round(Math.abs(x1 - x0) / 1.5), at = t => [cx + mix(x0, x1, t) * u, hz - (4 + mix(y0, y1, t) - 7 * t * (1 - t)) * u + Math.sin(T * 1.3 + t * 5) * .12 * wx.wind * .3 * u]; c.strokeStyle = rgb([60, 56, 52].map(v => v * k), .8); c.lineWidth = Math.max(1, .07 * u); c.beginPath(); for (let i = 0; i <= 14; i++) c.lineTo(...at(i / 14)); c.stroke();
+    for (let i = 0; i < n; i++) { const [x, y] = at((i + .5) / n), q = COL[(i + (x0 > 0 ? 2 : 0)) % 5]; if (dark) { c.fillStyle = rgb(blend(q, [255, 240, 200], .35)); c.beginPath(); c.ellipse(x, y + .5 * u, .42 * u, .5 * u, 0, 0, TAU); c.fill(); lamp(x, y + .5 * u, .55 * u, blend(q, [255, 190, 110], .5)); } else { c.fillStyle = rgb(q.map(v => v * k)); poly(c, [[x - .45 * u, y], [x + .45 * u, y], [x + Math.sin(T * 3 + i) * .2 * u, y + 1.15 * u]]); c.fill(); } } const a = at(0), b = at(1); mark(liveHits, 'lanterns', a[0], Math.min(a[1], b[1]), b[0], Math.max(a[1], b[1]) + 1.6 * u, 'home'); }
+}
+function fireworks(c, P, T, d) { // three or four in the air at a time, on your day when it is dark until eleven
+  if (!party || !party.boom || P.day > .3 || d.getHours() < 16 && d.getHours() > 1 || d.getHours() === 23 && d.getMinutes() > 50 && !(d.getMonth() === 11 && d.getDate() === 31)) return;
+  c.globalCompositeOperation = 'lighter'; for (let i = 0; i < (calm ? 1 : 4); i++) {
+    const per = 4.6 + i * .7, n = Math.floor(T / per + i * .37), t = (T / per + i * .37) % 1 * per, r = rng(n * 31 + i * 977), x = W * (.38 + r() * .52), y = hz * (.16 + r() * .3), big = (9 + r() * 7) * U, hue = r() * 360, kind = r();
+    if (t < 1.1) { const q = t / 1.1, yy = mix(hz * .96, y, 1 - (1 - q) * (1 - q)); c.fillStyle = 'rgba(255,214,150,.8)'; c.fillRect(x, yy, .2 * U, 1.6 * U * (1 - q) + .3 * U); boomed[i] = 0; continue; }
+    const q = clamp((t - 1.1) / 2.7), fade = Math.pow(1 - q, 1.4), out = 1 - Math.pow(1 - q, 3), m = calm ? 50 : 110; if (!boomed[i]) { boomed[i] = 1; if (q < .1) airEvent('shell', .5); } if (fade <= 0) continue;
+    for (let j = 0; j < m; j++) { const a = r() * TAU, v = kind > .7 ? (j % 3 ? 1 : .5) * (.92 + r() * .1) : Math.sqrt(1 - Math.pow(r() * .98, 2)) * (.94 + r() * .1), X = x + Math.cos(a) * big * out * v, Y = y + Math.sin(a) * big * out * v + q * q * 6 * U, col = hsl(kind > .4 ? hue + (j % 2) * 40 : 42, .85, .62); c.strokeStyle = rgb(col, fade * .85); c.lineCap = 'round'; line(c, .24 * U, X - Math.cos(a) * big * v * .16 * (1 - q), Y - Math.sin(a) * big * v * .16 * (1 - q) - q * .8 * U, X, Y); if (q > .5 && (j + (T * 12 | 0)) % 5 === 0) { c.fillStyle = rgb([255, 250, 230], fade); c.fillRect(X, Y, .25 * U, .25 * U); } }
+    const g0 = c.createRadialGradient(x, y, 0, x, y, big * 1.6); g0.addColorStop(0, rgb(hsl(hue, .7, .6), .2 * fade)); g0.addColorStop(1, rgb(hsl(hue, .7, .6), 0)); c.fillStyle = g0; c.fillRect(x - big * 2, y - big * 2, big * 4, big * 4);
+  } c.globalCompositeOperation = 'source-over';
+}
+const boomed = [0, 0, 0, 0];
 /** A small drawing kit: units from a point on the ground, y upwards, col turns a colour into the light of the moment. */
-const kit = (c, u, x, y, col, dir = 1) => { const X = v => x + v * u * dir, Y = v => y - v * u; return { c, u, X, Y, col,
+const kit = (c, u, x, y, col, dir = 1) => { const box = [1e9, 1e9, -1e9, -1e9], X = v => { const q = x + v * u * dir; if (q < box[0]) box[0] = q; if (q > box[2]) box[2] = q; return q; }, Y = v => { const q = y - v * u; if (q < box[1]) box[1] = q; if (q > box[3]) box[3] = q; return q; }; return { c, u, X, Y, col, box,
   L: (w, k, ...p) => { c.strokeStyle = typeof k === 'string' ? k : col(k); c.lineCap = 'round'; line(c, w * u, ...p.map((v, i) => i % 2 ? Y(v) : X(v))); },
   R: (k, a, b, w, h) => { c.fillStyle = typeof k === 'string' ? k : col(k); c.fillRect(Math.min(X(a), X(a + w)), Y(b + h), w * u, h * u); },
   O: (k, a, b, rx, ry = rx, rot = 0) => { c.fillStyle = typeof k === 'string' ? k : col(k); c.beginPath(); c.ellipse(X(a), Y(b), rx * u, ry * u, -rot * dir, 0, TAU); c.fill(); },
@@ -478,13 +544,16 @@ const THINGS = [
   ['ruingrave', 'plague', 'plague', 's', .7, 0, k => { for (const x of [-1.2, 0, 1.3].slice(0, 1 + luck('graves') * 3 | 0)) { k.O([96, 104, 66], x, .1, .7, .26); k.L(.14, DARKW, x, .1, x + .08, 1.5); k.L(.14, DARKW, x - .4, 1.05, x + .48, 1.1); } }],
   ['ruincart', 'plague', 'plague', 'l', .6, 0, k => { k.P(DARKW, -1.7, .1, 1.4, 1.1, 1.3, 1.6, -1.8, .7); k.c.strokeStyle = k.col(DARKW); k.c.lineWidth = .16 * k.u; k.c.beginPath(); k.c.ellipse(k.X(1.5), k.Y(.3), .85 * k.u, .35 * k.u, .3, 0, TAU); k.c.stroke(); }],
   ['bones', 'ice', 'tundra', 's', .4, 0, k => { for (let i = 0; i < 5; i++) k.L(.13, [226, 220, 204], -.8 + i * .35, 0, -.7 + i * .35, .8, -.35 + i * .35, 1.05); k.O([226, 220, 204], 1.3, .25, .4, .25); }],
+  ['planter', 'warm', 'quiet', 'l', .7, 0, k => { for (const x of [-1.6, 0, 1.6]) { k.R([186, 150, 106], x - .6, 0, 1.2, 4.2); for (let i = 0; i < 4; i++) { k.R([120, 92, 62], x - .7, .5 + i, 1.4, .16); for (let j = 0; j < 4; j++) k.O([[84, 138, 72], [120, 152, 84], [66, 116, 70]][(i + j) % 3], x - .48 + j * .32, .85 + i, .24, .26); if (i % 2) k.O(RED, x + .2, .9 + i, .11); } } }],
+  ['robot', 'warm', 'quiet', 's', .65, 0, k => { k.L(.1, [70, 74, 80], -.6, .8, -.9, 0); k.L(.1, [70, 74, 80], .6, .8, .9, 0); k.L(.1, [70, 74, 80], 0, .8, 0, 0); k.O([222, 226, 224], 0, 1, .75, .32); k.L(.1, [70, 74, 80], .3, .9, .9, 1.6, 1.4, .3); k.O([110, 200, 190], -.2, 1.08, .12); }],
+  ['barrel', 'warm', 'quiet', 's', .6, 0, k => { k.R([96, 116, 104], -.8, 0, 1.6, 2); k.O([96, 116, 104], 0, 2, .8, .25); k.L(.08, [66, 82, 74], -.8, .6, .8, .6); k.L(.08, [66, 82, 74], -.8, 1.4, .8, 1.4); k.L(.16, [150, 154, 156], .4, 2, .4, 3.2, 1.6, 3.6); }],
   ['erratic', 'ice', 'today', 'far2', .55, 0, k => { k.P([130, 128, 124], -1.9, 0, -1.7, 1.6, -.6, 2.6, .9, 2.4, 1.8, 1.3, 1.9, 0); k.P('rgba(0,0,0,.16)', .3, 0, .6, 2.5, 1.8, 1.3, 1.9, 0); k.O([112, 126, 84], -.6, 2.3, .8, .2); }] // a boulder the ice left
 ];
 const blendC = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 function things(E, h, m, d) { // rolls for what stands here in this age
-  const i = h.i, id = AGES[i].id, { c, u, cx } = E, room = b => THINGS.filter(t => AT[t[1]] <= i && i <= AT[t[2]] && t[3].startsWith(b) && (!t[5] || t[5](m, d))), at = (t, x, y, key) => {
+  const i = h.i, id = AGES[i].id, { c, u, cx } = E, room = b => THINGS.filter(t => AT[t[1]] <= i && i <= until(t) && t[3].startsWith(b) && (!t[5] || t[5](m, d))), at = (t, x, y, key) => {
     const from = i === AT.ice ? .05 : t[4] === 2 || AT[t[1]] < i && t[3].startsWith('far') ? 0 : .5 + luck(key + id) * .3, a = smooth(from, from + .03, h.s) * (h.s > .97 && t[3][0] !== 'f' && i < AGES.length - 1 ? 1 - smooth(.97, 1, h.s) : 1); if (a <= 0) return;
-    c.save(); c.globalAlpha = a; const f = luck('turn' + key + id) > .5 || t[0] === 'carvings' ? 1 : -1; t[6](kit(c, u, cx + x * u, y, E.sh, f), E, i); c.restore(); };
+    c.save(); c.globalAlpha = a; const f = luck('turn' + key + id) > .5 || t[0] === 'carvings' ? 1 : -1; const k = kit(c, u, cx + x * u, y, E.sh, f); t[6](k, E, i); c.restore(); markBox(landHits, t[0], k, 'yard'); };
   const roll = (list, n, spots, y, tag) => { const got = list.filter(t => luck('is' + t[0] + id) < t[4]).sort((a, b) => (b[4] === 2) - (a[4] === 2) || luck('o' + a[0] + id) - luck('o' + b[0] + id)), where = spots.slice().sort((a, b) => luck(tag + a + id) - luck(tag + b + id)); got.slice(0, Math.min(n, where.length)).forEach((t, q) => at(t, where[q] + (luck('dx' + t[0] + id) - .5) * 1.2, y - luck('dy' + t[0] + id) * .5 * u, t[0])); };
   for (const [b, x] of [['far', -27.5], ['far2', 28.5]]) for (const t of THINGS) if (t[3] === b && AT[t[1]] <= i && luck('is' + t[0]) < t[4]) at(t, x, hz - 1.3 * u, t[0]); // these stay, age after age
   const any = room('any'), big = i <= AT.hut ? [-15, 14.5] : i <= AT.late ? [-17, 14.5] : i <= AT.viking ? [-18.6] : i === AT.medieval || i === AT.plague ? [-11.5, 10.4] : i >= AT.fifties ? [-14.6, 13.6] : [-14.8, 13.6];
@@ -495,11 +564,11 @@ function things(E, h, m, d) { // rolls for what stands here in this age
 // ---- visitors: they come by now and then, by land, on the lake or in the sky
 const ANIMAL = { // half length, legs, belly, neck out and up, head, coat, legs and mane
   moose: [2.1, 2, .95, .7, .9, .62, [92, 70, 56], [128, 112, 98]], horse: [1.8, 1.7, .78, .9, 1.5, .55, [126, 78, 48], [62, 46, 38]], roe: [1, 1.15, .42, .4, .95, .3, [168, 110, 66], [140, 92, 58]], fox: [.75, .42, .26, .35, .2, .24, [204, 104, 46], [60, 44, 38]], hare: [.42, .28, .26, .2, .22, .17, [150, 126, 100], [150, 126, 100]],
-  bear: [1.65, .85, .85, .7, .2, .55, [96, 68, 50], [70, 50, 38]], wolf: [1.1, .8, .4, .5, .4, .34, [132, 126, 120], [104, 98, 94]], boar: [1.15, .55, .62, .6, -.1, .42, [82, 68, 60], [60, 50, 44]], aurochs: [2.4, 1.6, 1.15, .9, .1, .62, [66, 48, 40], [44, 34, 30]], lynx: [.95, .75, .36, .35, .3, .3, [178, 138, 96], [160, 122, 86]], badger: [.7, .22, .32, .4, -.05, .22, [122, 122, 122], [40, 40, 42]], polar: [1.8, .95, .8, .8, .1, .46, [236, 232, 214], [220, 214, 194]], cat: [.45, .32, .2, .22, .25, .18, [92, 88, 86], [92, 88, 86]], beaver: [.7, .2, .36, .35, 0, .24, [104, 72, 50], [80, 56, 42]] };
+  bear: [1.65, .85, .85, .7, .2, .55, [96, 68, 50], [70, 50, 38]], wolf: [1.1, .8, .4, .5, .4, .34, [132, 126, 120], [104, 98, 94]], boar: [1.15, .55, .62, .6, -.1, .42, [82, 68, 60], [60, 50, 44]], aurochs: [2.4, 1.6, 1.15, .9, .1, .62, [66, 48, 40], [44, 34, 30]], lynx: [.95, .75, .36, .35, .3, .3, [178, 138, 96], [160, 122, 86]], badger: [.7, .22, .32, .4, -.05, .22, [122, 122, 122], [40, 40, 42]], bison: [2.2, 1.35, 1.2, .7, -.35, .66, [92, 64, 44], [58, 42, 32]], polar: [1.8, .95, .8, .8, .1, .46, [236, 232, 214], [220, 214, 194]], cat: [.45, .32, .2, .22, .25, .18, [92, 88, 86], [92, 88, 86]], beaver: [.7, .2, .36, .35, 0, .24, [104, 72, 50], [80, 56, 42]] };
 function animal(k, id, t, go = 1) {
   const [l, leg, r, nx, ny, hd, coat, dark] = ANIMAL[id], by = leg + r * .75 + (id === 'hare' ? Math.abs(Math.sin(t * 7)) * .5 * go : 0), sw = Math.sin(t * (id === 'moose' || id === 'aurochs' ? 3.4 : leg < .6 ? 10 : 5)) * leg * .34 * go;
   for (const [x, d] of [[-l * .72, 1], [-l * .56, -1], [l * .52, -1], [l * .7, 1]]) k.L(.1 + r * .22, dark, x, by - r * .3, x + sw * d, by - r * .75 - leg);
-  k.O(coat, 0, by, l, r); if (id === 'moose' || id === 'aurochs' || id === 'bear') k.O(coat, l * .5, by + r * .22, l * .5, r); const hx = l * .8 + nx, hy = by + ny + r * .1; k.L(r * .85, coat, l * .72, by + r * .1, hx - hd * .3, hy - hd * .1); k.O(coat, hx + hd * .25, hy, hd * (id === 'moose' ? 1.15 : .95), hd * .52, id === 'moose' ? -.5 : -.2);
+  k.O(coat, 0, by, l, r); if (id === 'moose' || id === 'aurochs' || id === 'bison' || id === 'bear') k.O(coat, l * .5, by + r * .22, l * .5, r); const hx = l * .8 + nx, hy = by + ny + r * .1; k.L(r * .85, coat, l * .72, by + r * .1, hx - hd * .3, hy - hd * .1); k.O(coat, hx + hd * .25, hy, hd * (id === 'moose' ? 1.15 : .95), hd * .52, id === 'moose' ? -.5 : -.2);
   if (id === 'moose') { k.O(coat, hx + .1, hy - .75, .16, .34); if (luck('bull') > .4) for (const s of [0, .3]) { k.P([190, 168, 134], hx - .1 + s, hy + .3, hx - 1.1 + s, hy + .75, hx - 1.3 + s, hy + 1.35, hx - .7 + s, hy + 1.05, hx - .4 + s, hy + 1.45, hx - .1 + s, hy + .95); } } else if (id === 'aurochs') k.L(.17, [222, 212, 188], hx - .2, hy + .3, hx + .3, hy + .95, hx + .95, hy + .85); else if (id === 'roe') { k.L(.08, [130, 100, 72], hx, hy + .2, hx - .1, hy + .75, hx + .15, hy + 1); k.O(WHITE, -l * .98, by + .05, .16, .2); }
   else if (id === 'hare') { k.L(.1, coat, hx, hy + .1, hx - .15, hy + .6); k.L(.1, coat, hx + .1, hy + .1, hx + .02, hy + .6); } else if (id === 'badger') { k.L(.12, WHITE, hx, hy + .06, hx + .4, hy); } else if (id === 'boar') k.L(.14, dark, -l * .4, by + r, l * .8, by + r * 1.05); else for (const s of [0, .16]) k.P(id === 'lynx' ? dark : coat, hx - .1 + s, hy + hd * .3, hx + .1 + s, hy + hd * .3, hx + s, hy + hd * .95);
   if (id === 'fox') { k.O(coat, -l - .5, by - .05, .6, .19, .25); k.O(WHITE, -l - 1, by - .18, .18, .13); } else if (id === 'wolf' || id === 'cat') k.L(.14, coat, -l * .9, by, -l - .6, by - (id === 'cat' ? -.7 : .3)); else if (id === 'horse') { k.L(.34, dark, -l * .95, by + .1, -l - .35, by - 1); k.L(.26, dark, l * .8, by + r, hx - .1, hy + .3); } else if (id === 'beaver') k.O([60, 50, 46], -l - .35, by - .25, .45, .12);
@@ -510,14 +579,14 @@ const lum = v => { const q = mix(.22, 1, visitDay); return rgb(v.map(z => z * q)
 const wearOf = i => AGES[i].wear || AGES[AT.croft].wear, rider = (k, x, y, i) => { const w = wearOf(i); k.L(.85, tint('ride', w[0], .4), x, y, x + .1, y + 1.3); k.L(.42, w[1], x, y + .1, x + .35, y - .9); k.O([222, 178, 146], x + .15, y + 1.95, .36); k.O([70, 50, 40], x + .1, y + 2.12, .36, .24); };
 // name, first and last age, where, how common, pace (units a second), when, and the drawing
 const VISITS = [
-  ...[['moose', 'camp', 'today', 3, 1.7], ['roe', 'hut', 'today', 3, 2.6], ['fox', 'tundra', 'today', 3, 2.8], ['hare', 'tundra', 'today', 3, 4], ['bear', 'camp', 'croft', 2, 1.6], ['wolf', 'tundra', 'long', 2, 3], ['boar', 'hut', 'medieval', 2, 2.2], ['boar', 'today', 'today', 2, 2.2], ['aurochs', 'camp', 'late', 3, 1.3], ['lynx', 'camp', 'today', 1, 2.2], ['badger', 'forest', 'today', 1, 1.6], ['cat', 'viking', 'today', 2, 1.6]].map(([id, a, b, w, v]) => [id, a, b, 'land', w, v, (l, dk) => id === 'badger' || id === 'wolf' || id === 'lynx' ? dk < .6 : true, (k, t) => animal(k, id, t)]),
+  ...[['moose', 'camp', 'today', 3, 1.7], ['roe', 'hut', 'today', 3, 2.6], ['fox', 'tundra', 'today', 3, 2.8], ['hare', 'tundra', 'today', 3, 4], ['bear', 'camp', 'croft', 2, 1.6], ['wolf', 'tundra', 'long', 2, 3], ['boar', 'hut', 'medieval', 2, 2.2], ['boar', 'today', 'today', 2, 2.2], ['bison', 'warm', 'quiet', 4, 1.2], ['aurochs', 'camp', 'late', 3, 1.3], ['lynx', 'camp', 'today', 1, 2.2], ['badger', 'forest', 'today', 1, 1.6], ['cat', 'viking', 'today', 2, 1.6]].map(([id, a, b, w, v]) => [id, a, b, 'land', w, v, (l, dk) => id === 'badger' || id === 'wolf' || id === 'lynx' ? dk < .6 : true, (k, t) => animal(k, id, t)]),
   ['wolves', 'tundra', 'croft', 'land', 1, 3, (l, dk) => dk < .5, (k, t) => { for (let i = 0; i < 3; i++) { const q = kit(k.c, k.u * (1 - i * .08), k.X(-i * 3.6), k.Y(i % 2 * .1), k.col, k.X(1) > k.X(0) ? 1 : -1); animal(q, 'wolf', t + i * .4); } }],
   ['geese', 'iron', 'own', 'land', 2, 1.1, l => l, (k, t) => { for (let i = 0; i < 6; i++) { const x = -i * 1.1, y = Math.abs(Math.sin(t * 5 + i)) * .06; k.O(WHITE, x, .5 + y, .42, .28); k.L(.13, WHITE, x + .3, .6 + y, x + .42, 1.15 + y); k.O(WHITE, x + .47, 1.18 + y, .13, .1); k.L(.1, [236, 150, 50], x + .56, 1.16 + y, x + .72, 1.12 + y); k.L(.07, [236, 150, 50], x, .25 + y, x + Math.sin(t * 7 + i) * .14, 0); } }],
   ['rider', 'bronze', 'farm', 'land', 3, 3.4, l => l, (k, t, i) => { animal(k, 'horse', t); rider(k, -.1, 2.9, i); if (i === AT.iron || i === AT.hall || i === AT.viking) { k.L(.12, WOOD, .7, 2, 1, 7); k.P(IRON, .85, 7, 1.15, 7, 1.02, 7.7); } }],
   ['peddler', 'viking', 'own', 'land', 3, 1.3, l => l, (k, t, i) => { const dir = k.X(1) > k.X(0) ? 1 : -1; person(k.c, k.X(0), k.Y(0), 3.5 * k.u, 'walk', t, [[104, 92, 74], [74, 62, 54]], mix(.22, 1, visitDay), dir); k.R([136, 100, 66], -1.6, 1.6, 1, 1.5); k.L(.12, WOOD, 1.2, 0, 1.3, 3.3); }],
   ['wagon', 'medieval', 'own', 'land', 2, 1.7, l => l, (k, t, i) => { animal(k, 'horse', t); k.L(.14, WOOD, -1, 1.6, -3.2, 1.4); k.R(WOOD, -7, 1.2, 4, .9); wheel(k, -6, .8, .78, .16, DARKW); wheel(k, -4, .8, .78, .16, DARKW); k.O(luck('goods') > .5 ? STRAW : [150, 120, 90], -5.1, 2.3, 1.7, .7); rider(k, -3.2, 2.2, i); }],
   ['army', 'croft', 'long', 'land', 1, 1.6, l => l, (k, t) => { const dir = k.X(1) > k.X(0) ? 1 : -1; for (let i = 0; i < 5; i++) { const x = -i * 2; person(k.c, k.X(x), k.Y(0), 3.5 * k.u, 'walk', t, [[42, 74, 134], [206, 180, 84]], mix(.22, 1, visitDay), dir); k.P([32, 34, 44], x - .5, 3.35, x + .6, 3.35, x + .1, 3.9); k.L(.11, WOOD, x - .3, 1.6, x - .7, 4.9); } }], // soldiers in blue and yellow
-  ['cyclist', 'farm', 'today', 'land', 3, 5, l => l && wx.ground < .3, (k, t, i) => { wheel(k, -1.1, .72, .7); wheel(k, 1.1, .72, .7); const q = pick('cy', [RED, [50, 96, 150], [36, 38, 44]]); k.L(.14, q, -1.1, .72, -.4, 1.6, .7, 1.55, 1.1, .72); k.L(.14, q, -.4, 1.6, 0, .7, .7, 1.55); const w = wearOf(i), p = Math.sin(t * 6) * .4; k.L(.36, w[1], -.4, 2, .2, 1.4 + p * .3, 0, .7 + p); k.L(.8, w[0], -.35, 2.1, .25, 3.2); k.L(.28, w[0], .25, 3, .95, 2.1); k.O([222, 178, 146], .45, 3.85, .36); k.O(i === AT.today ? pick('helm', [WHITE, RED, [40, 120, 170]]) : [70, 50, 40], .42, 4.02, .38, .26); }],
+  ['cyclist', 'farm', 'today', 'land', 3, 5, l => l && wx.ground < .3, (k, t, i) => { wheel(k, -1.1, .72, .7); wheel(k, 1.1, .72, .7); const q = pick('cy', [RED, [50, 96, 150], [36, 38, 44]]); k.L(.14, q, -1.1, .72, -.4, 1.6, .7, 1.55, 1.1, .72); k.L(.14, q, -.4, 1.6, 0, .7, .7, 1.55); const w = wearOf(i), p = Math.sin(t * 6) * .4; k.L(.36, w[1], -.4, 2, .2, 1.4 + p * .3, 0, .7 + p); k.L(.8, w[0], -.35, 2.1, .25, 3.2); k.L(.28, w[0], .25, 3, .95, 2.1); k.O([222, 178, 146], .45, 3.85, .36); k.O(i >= AT.today ? pick('helm', [WHITE, RED, [40, 120, 170]]) : [70, 50, 40], .42, 4.02, .38, .26); }],
   ['runner', 'villa', 'today', 'land', 2, 3.6, l => l, (k, t) => person(k.c, k.X(0), k.Y(0), 3.5 * k.u, 'walk', t * 1.7, [pick('run', [[230, 80, 60], [60, 170, 160], [240, 200, 60]]), [40, 42, 50]], mix(.22, 1, visitDay), k.X(1) > k.X(0) ? 1 : -1)],
   ['moped', 'fifties', 'nineties', 'land', 2, 6.5, l => l && wx.ground < .3, (k, t, i) => { wheel(k, -1, .55, .52, .16); wheel(k, 1.1, .55, .52, .16); k.P(pick('mo', [[70, 130, 160], RED, [220, 200, 150]]), -1.4, .9, .9, .9, .8, 1.3, -.2, 1.2, -1.3, 1.5); k.L(.12, IRON, 1.1, .6, .75, 2.2); rider(k, -.4, 1.6, i); }],
   ['tractor', 'fifties', 'nineties', 'land', 2, 2.4, l => l, k => { const q = pick('tr', [RED, [60, 120, 70], [90, 110, 130]]); k.R(q, -.4, 1.1, 2.6, 1.1); k.L(.16, IRON, 1.6, 2.2, 1.6, 3.4); wheel(k, -.9, 1.15, 1, .34); wheel(k, 1.8, .62, .5, .24); rider(k, -.6, 2.2, AT.fifties); }],
@@ -533,7 +602,11 @@ const VISITS = [
   ['canoe', 'own', 'today', 'lake', 3, 2, l => l, (k, t, i) => { const dir = k.X(1) > k.X(0) ? 1 : -1; for (const x of [-1.5, 1.4]) person(k.c, k.X(x), k.Y(-1.3), 3.4 * k.u, 'sit', t + x, wearOf(i), mix(.22, 1, visitDay), dir); k.P(pick('can', [[176, 58, 44], [60, 110, 76], [206, 160, 90]]), -4.2, 1, -3.5, -.15, 3.5, -.15, 4.2, 1, 3, .5, -3, .5); k.L(.11, WOOD, Math.sin(t * 2.6) * .7, 2, .6 - Math.sin(t * 2.6) * .8, -.2); }],
   ['speed', 'villa', 'today', 'lake', 2, 7, l => l, (k, t) => { boat(k.c, k.X(0), k.Y(.2), 'motor', k.u, mix(.22, 1, visitDay)); k.P('rgba(240,246,250,.6)', -5, 0, -9, 0, -5.4, .9); if (luck('ski') > .5) { k.L(.04, WHITE, -5, 1, -15, 1.7); person(k.c, k.X(-15.6), k.Y(.1), 3.3 * k.u, 'stand', t, [[230, 80, 60], [222, 178, 146]], mix(.22, 1, visitDay), 1); k.P('rgba(240,246,250,.55)', -16, 0, -18, 0, -16.2, .7); } }],
   ['paddle', 'today', 'today', 'lake', 3, 1.3, l => l && wx.ground < .2, (k, t) => { k.R(pick('sup', [[70, 170, 180], [240, 150, 70], WHITE]), -2.3, -.05, 4.6, .24); person(k.c, k.X(0), k.Y(.2), 3.5 * k.u, 'stand', t, wearOf(AT.today), mix(.22, 1, visitDay), 1); k.L(.1, [40, 42, 46], .6 + Math.sin(t * 2) * .4, 3.6, 1.1 - Math.sin(t * 2) * .8, -.2); }],
+  ['foil', 'warm', 'quiet', 'lake', 4, 4.4, () => true, (k, t) => { for (const x of [-3.4, 3.4]) k.L(.18, [120, 126, 130], x, 1.2, x, -.1); k.P([236, 238, 236], -6.2, 1.6, -5.6, 1, 5.4, 1, 7, 2, 4.4, 3.6, -5.4, 3.6); k.P(visitDay < .5 ? '#ffd9a0' : [70, 96, 112], -5.2, 2.2, 5, 2.2, 4, 3.2, -5, 3.2); k.L(.2, pick('foil', [[70, 150, 140], [214, 120, 70]]), -5.8, 1.5, 6, 1.5); }],
+  ['boatpod', 'quiet', 'quiet', 'lake', 3, .5, () => true, k => { k.R([150, 116, 80], -4.6, 0, 9.2, .5); k.O([186, 146, 100], 0, 2, 3.4, 2.2); k.R([150, 116, 80], -3.6, -.2, 7.2, .7); k.O(visitDay < .5 ? '#ffc873' : [70, 96, 112], -.4, 2.2, 1.1); k.O([104, 132, 78], 0, 3.7, 2.4, .6); k.O([84, 128, 72], 3.8, .9, .5, .5); }],
   // in the sky
+  ['drone', 'warm', 'quiet', 'sky', 4, 5.5, () => true, (k, t) => { k.R([70, 74, 80], -.7, 0, 1.4, .3); for (const x of [-1, 1]) k.L(.09, [150, 156, 162], x - .6 * Math.cos(t * 40), .45, x + .6 * Math.cos(t * 40), .45); k.R([186, 146, 100], -.45, -.75, .9, .7); if (visitDay < .4) k.O('rgba(120,255,190,.9)', .8, .15, .13); }],
+  ['skyship', 'warm', 'quiet', 'sky', 2, 1.8, () => true, k => { k.O([222, 226, 226], 0, 0, 10, 2.3); k.O([238, 240, 240], 0, .7, 8.6, 1.2); k.P([150, 170, 166], -9, 0, -11.4, 2, -10.6, 0, -11.4, -2); k.R([120, 126, 130], -3, -2.9, 6, .8); if (visitDay < .5) for (let i = 0; i < 5; i++) k.R('#ffd9a0', -2.6 + i * 1.1, -2.65, .5, .35); }],
   ['eagle', 'tundra', 'today', 'sky', 3, 2.6, l => l, (k, t) => { const f = Math.sin(t * 1.3) * .35; k.P([70, 54, 44], 0, 0, -1.3, .5 + f, -3.3, .25 + f * 1.8, -1.4, -.1, 0, -.35, 1.4, -.1, 3.3, .25 + f * 1.8, 1.3, .5 + f); k.O(WHITE, .1, -.45, .3, .18); }],
   ['cranes', 'camp', 'today', 'sky', 2, 3.4, (l, dk, m) => l && (m > 2.8 && m < 4.8 || m > 7.8 && m < 9.8), (k, t) => { for (let i = 0; i < 9; i++) { const n = i + 1 >> 1, x = -n * 2, y = (i % 2 ? 1 : -1) * n * .75, f = Math.sin(t * 3 + i * .6) * .7; k.L(.15, [120, 126, 132], x - 1.1, y + f, x, y, x - .3 + 1.2, y + f); k.L(.12, [120, 126, 132], x - .7, y - .06, x + 1.1, y + .05); } }],
   ['owl', 'forest', 'today', 'sky', 2, 3, (l, dk) => dk < .4, (k, t) => { const f = Math.sin(t * 4) * .5; k.P([150, 136, 116], 0, -9, -1.4, -8.6 + f, -2.4, -8.8 + f * 1.6, -1, -9.3, 0, -9.5, 1, -9.3, 2.4, -8.8 + f * 1.6, 1.4, -8.6 + f); }],
@@ -554,21 +627,21 @@ const VISITS = [
   ['pike', 'camp', 'today', 'water', 2, .01, () => wx.ground < .6, (k, t) => { const q = (t % 7) / 1.1; if (q < 1) { const y = Math.sin(q * Math.PI) * 2.2; k.O([104, 126, 96], q * 2.4, y, .9, .2, Math.cos(q * Math.PI) * .9); } for (let i = 0; i < 3; i++) { const r = clamp((t % 7 - 1.1 - i * .5) / 3); if (r > 0 && r < 1) { k.c.strokeStyle = `rgba(230,240,246,${.35 * (1 - r)})`; k.c.lineWidth = .08 * k.u; k.c.beginPath(); k.c.ellipse(k.X(2.4), k.Y(0), r * 3.6 * k.u, r * .8 * k.u, 0, 0, TAU); k.c.stroke(); } } }]
 ];
 function invite(id, P, d, h, alt) { // someone or something is on its way
-  const light = alt > -4, m = season(d), list = VISITS.filter(v => id ? v[0] === id : AT[v[1]] <= h.i && h.i <= AT[v[2]] && !visitors.some(o => o.v[3] === v[3] || o.v[0] === v[0]) && v[6](light, P.day, m)); if (!list.length) return;
+  const light = alt > -4, m = season(d), list = VISITS.filter(v => id ? v[0] === id : AT[v[1]] <= h.i && h.i <= until(v) && !visitors.some(o => o.v[3] === v[3] || o.v[0] === v[0]) && v[6](light, P.day, m)); if (!list.length) return;
   let r = Math.random() * list.reduce((s, v) => s + v[4], 0), v = list[0]; for (const q of list) if ((r -= q[4]) < 0) { v = q; break; }
   visitors.push({ v, t: 0, dir: Math.random() < .5 ? 1 : -1, y: Math.random(), x0: Math.random() });
 }
 function visits(dt, P, d, h, alt) {
   const fast = histRun ? 2.6 : 1; if ((visitNext -= dt) < 0) { visitNext = histRun ? 2.5 + Math.random() * 3 : 25 + Math.random() * 70; invite('', P, d, h, alt); }
-  visitDay = P.day; for (let n = visitors.length; n--;) { const o = visitors[n], [, a, b, where, , v] = o.v; o.t += dt; const span = where === 'land' ? 74 : W / U + 60; o.k = o.t * v * fast / span; if (o.k > 1 || v < .2 && o.t > (histRun ? 9 : 60) || h.i < AT[a] - 1 || h.i > AT[b] + 1) visitors.splice(n, 1); }
+  visitDay = P.day; for (let n = visitors.length; n--;) { const o = visitors[n], [, a, , where, , v] = o.v; o.t += dt; const span = where === 'land' ? 74 : W / U + 60; o.k = o.t * v * fast / span; if (o.k > 1 || v < .2 && o.t > (histRun ? 9 : 60) || h.i < AT[a] - 1 || h.i > until(o.v) + 1) visitors.splice(n, 1); }
 }
 function drawVisits(c, where, T, h) {
-  for (const o of visitors) { const [, , , w, , v, , f] = o.v; if (!where.includes(w)) continue; const p = o.dir > 0 ? o.k : 1 - o.k, i = clamp(h.i, AT[o.v[1]], AT[o.v[2]]); let u = U, x, y; c.save();
+  for (const o of visitors) { const [, , , w, , v, , f] = o.v; if (!where.includes(w)) continue; const p = o.dir > 0 ? o.k : 1 - o.k, i = clamp(h.i, AT[o.v[1]], until(o.v)); let u = U, x, y; c.save();
     if (w === 'land') { x = scene.cx + (p * 74 - 37) * U; y = hz - .75 * U; c.globalAlpha = clamp(Math.min(o.k, 1 - o.k) * 14); }
     else if (w === 'lake') { x = p * (W + 60 * U) - 30 * U; y = hz + Math.sin(T * .8) * .1 * U; }
     else if (w === 'sky') { x = v < .2 ? W * (.2 + o.x0 * .6) : p * (W + 60 * U) - 30 * U; y = hz * (.2 + o.y * .28); u = U * .9; if (v < .2) c.globalAlpha = clamp(o.t / 3); }
     else { const q = .1 + o.y * .34; u = U * (1.15 + q * 2.4); x = v < .2 ? W * (.45 + o.x0 * .4) : p * (W + 60 * U) - 30 * U; y = hz + (H - hz) * q; }
-    f(kit(c, u, x, y, lum, o.dir), o.t, i); c.restore(); }
+    const k = kit(c, u, x, y, lum, o.dir); f(k, o.t, i); c.restore(); markBox(liveHits, o.v[0], k, w === 'sky' ? 'far' : 'live'); }
 }
 
 let SLOTS = []; const slots = () => { const r = rng(77 + SEED * 7919 | 0); return Array.from({ length: 38 }, (_, i) => ({ x: -26 + 52 * (i + r() * .8) / 38, h: 13 + r() * 12, r: r(), o: 0, k: r() })).map(s => (s.o = clamp((1 - Math.abs(s.x) / 27) * .72 + s.k * .34), s)); };
@@ -699,20 +772,80 @@ const HOMES = {
 function yard(E, h, top) {
   const { c, u, sh, cx } = E, i = h.i, at = x => [cx + x * u, top(cx + x * u)], stone = (x, y, w, hh, lean = 0, k = 1) => { c.fillStyle = sh([134, 130, 124].map(v => v * k)); poly(c, [[x - w / 2, y + .4 * u], [x - w * .42 + lean * .7, y - hh * .72], [x - w * .1 + lean, y - hh], [x + w * .28 + lean, y - hh * .9], [x + w / 2, y + .4 * u]]); c.fill(); c.fillStyle = 'rgba(0,0,0,.2)'; poly(c, [[x + w * .08 + lean * .6, y - hh * .92], [x + w * .28 + lean, y - hh * .9], [x + w / 2, y + .4 * u], [x + w * .18, y + .4 * u]]); c.fill(); };
   let a;
-  if ((a = raised(h, AT.hall)) > 0) for (const [q, w, hh] of [[19.4, 5.2, 4.4], [27, 4, 3], [-27, 4.6, 3.4]].filter((q, n) => luck('mound' + n) < .62)) { const [x, y] = at(q); c.fillStyle = E.snow > .3 ? E.roof([120, 130, 90]) : sh(blend(E.turf, [70, 96, 52], .5), .82); c.beginPath(); c.ellipse(x, y + .9 * u, w * u, hh * u * a, 0, Math.PI, 0); c.closePath(); c.fill(); } // burial mounds
-  if ((a = raised(h, AT.farmers)) > 0 && luck('dolmen') < .72) { const [x, y] = at(23); if (a > .25) stone(x - 1.7 * u, y, 1.1 * u, 2.1 * u); if (a > .45) stone(x + 1.6 * u, y, 1.2 * u, 2 * u); if (a > .6) stone(x, y, u, 1.9 * u, 0, .8); if (a > .85) { c.fillStyle = sh([146, 142, 134]); poly(c, [[x - 3.1 * u, y - 1.9 * u], [x - 2.3 * u, y - 3.1 * u], [x + 1.4 * u, y - 3.4 * u], [x + 3 * u, y - 2.3 * u], [x + 2.4 * u, y - 1.7 * u]]); c.fill(); } } // a dolmen, for the dead
-  if ((a = raised(h, AT.iron)) > 0) { const q = [[-23.6, 4.2, .3], [-21.6, 5.4, -.35], [-19.8, 3.6, .15], [-25.4, 2.9, .2]].filter((s, n) => luck('stone' + n) < .7).map(s => [s[0], s[1] * (.8 + luck('sh' + s[0]) * .4), s[2]]); q.forEach((s, n) => { if (a > (n + 1) / 4) { const [x, y] = at(s[0]); stone(x, y, 1.3 * u, s[1] * u, s[2] * u, .9 + n * .06); } }); } // standing stones
-  if ((a = raised(h, AT.viking)) > .6 && luck('rune') < .68) { const [x, y] = at(16.9); stone(x, y + .5 * u, 2 * u, 4 * u, 0, 1.04); c.strokeStyle = sh([168, 60, 44], 1, i < AT.croft ? .9 : .35); c.lineWidth = .16 * u; c.beginPath(); c.moveTo(x - .5 * u, y - .2 * u); c.bezierCurveTo(x - 1.1 * u, y - 3.4 * u, x + .9 * u, y - 4 * u, x + .5 * u, y - 1.4 * u); c.bezierCurveTo(x + .4 * u, y - .2 * u, x - .3 * u, y - .8 * u, x, y - 1.8 * u); c.stroke(); } // a rune stone
-  if (i >= AT.camp && i <= AT.farmers && luck('fish' + i) < .7) { const k = i === AT.camp ? smooth(.75, .9, h.s) : 1, x = cx + 11.5 * u, y = hz - 3.4 * u; if (k > 0) { c.globalAlpha = k; c.strokeStyle = sh([112, 84, 58]); line(c, .22 * u, x, y, x + .5 * u, y - 3.6 * u); line(c, .22 * u, x + 1.1 * u, y, x + .5 * u, y - 3.6 * u); line(c, .22 * u, x + 5 * u, y, x + 5.5 * u, y - 3.6 * u); line(c, .22 * u, x + 6 * u, y, x + 5.5 * u, y - 3.6 * u); line(c, .18 * u, x + .2 * u, y - 3.3 * u, x + 5.8 * u, y - 3.3 * u); c.fillStyle = sh([176, 160, 138]); for (let q = 0; q < 7; q++) { c.beginPath(); c.ellipse(x + (1 + q * .68) * u, y - 2.5 * u, .2 * u, .8 * u, 0, 0, TAU); c.fill(); } c.globalAlpha = 1; } } // fish drying
+  if ((a = raised(h, AT.hall)) > 0) for (const [q, w, hh] of [[19.4, 5.2, 4.4], [27, 4, 3], [-27, 4.6, 3.4]].filter((q, n) => luck('mound' + n) < .62)) { const [x, y] = at(q); c.fillStyle = E.snow > .3 ? E.roof([120, 130, 90]) : sh(blend(E.turf, [70, 96, 52], .5), .82); c.beginPath(); c.ellipse(x, y + .9 * u, w * u, hh * u * a, 0, Math.PI, 0); c.closePath(); c.fill(); mark(landHits, 'mound', x - w * u, y - hh * u, x + w * u, y + u, 'yard'); } // burial mounds
+  if ((a = raised(h, AT.farmers)) > 0 && luck('dolmen') < .72) { const [x, y] = at(23); mark(landHits, 'dolmen', x - 3 * u, y - 3.4 * u, x + 3 * u, y + u, 'yard'); if (a > .25) stone(x - 1.7 * u, y, 1.1 * u, 2.1 * u); if (a > .45) stone(x + 1.6 * u, y, 1.2 * u, 2 * u); if (a > .6) stone(x, y, u, 1.9 * u, 0, .8); if (a > .85) { c.fillStyle = sh([146, 142, 134]); poly(c, [[x - 3.1 * u, y - 1.9 * u], [x - 2.3 * u, y - 3.1 * u], [x + 1.4 * u, y - 3.4 * u], [x + 3 * u, y - 2.3 * u], [x + 2.4 * u, y - 1.7 * u]]); c.fill(); } } // a dolmen, for the dead
+  if ((a = raised(h, AT.iron)) > 0) { const q = [[-23.6, 4.2, .3], [-21.6, 5.4, -.35], [-19.8, 3.6, .15], [-25.4, 2.9, .2]].filter((s, n) => luck('stone' + n) < .7).map(s => [s[0], s[1] * (.8 + luck('sh' + s[0]) * .4), s[2]]); q.forEach((s, n) => { if (a > (n + 1) / 4) { const [x, y] = at(s[0]); stone(x, y, 1.3 * u, s[1] * u, s[2] * u, .9 + n * .06); mark(landHits, 'stones', x - u, y - s[1] * u, x + u, y + u, 'yard'); } }); } // standing stones
+  if ((a = raised(h, AT.viking)) > .6 && luck('rune') < .68) { const [x, y] = at(16.9); mark(landHits, 'rune', x - 1.2 * u, y - 3.6 * u, x + 1.2 * u, y + u, 'yard'); stone(x, y + .5 * u, 2 * u, 4 * u, 0, 1.04); c.strokeStyle = sh([168, 60, 44], 1, i < AT.croft ? .9 : .35); c.lineWidth = .16 * u; c.beginPath(); c.moveTo(x - .5 * u, y - .2 * u); c.bezierCurveTo(x - 1.1 * u, y - 3.4 * u, x + .9 * u, y - 4 * u, x + .5 * u, y - 1.4 * u); c.bezierCurveTo(x + .4 * u, y - .2 * u, x - .3 * u, y - .8 * u, x, y - 1.8 * u); c.stroke(); } // a rune stone
+  if (i >= AT.camp && i <= AT.farmers && luck('fish' + i) < .7) { const k = i === AT.camp ? smooth(.75, .9, h.s) : 1, x = cx + 11.5 * u, y = hz - 3.4 * u; if (k > 0) { mark(landHits, 'fish', x, y - 3.6 * u, x + 6 * u, y, 'yard'); c.globalAlpha = k; c.strokeStyle = sh([112, 84, 58]); line(c, .22 * u, x, y, x + .5 * u, y - 3.6 * u); line(c, .22 * u, x + 1.1 * u, y, x + .5 * u, y - 3.6 * u); line(c, .22 * u, x + 5 * u, y, x + 5.5 * u, y - 3.6 * u); line(c, .22 * u, x + 6 * u, y, x + 5.5 * u, y - 3.6 * u); line(c, .18 * u, x + .2 * u, y - 3.3 * u, x + 5.8 * u, y - 3.3 * u); c.fillStyle = sh([176, 160, 138]); for (let q = 0; q < 7; q++) { c.beginPath(); c.ellipse(x + (1 + q * .68) * u, y - 2.5 * u, .2 * u, .8 * u, 0, 0, TAU); c.fill(); } c.globalAlpha = 1; } } // fish drying
   const fence = (x0, x1, n, kind) => { c.strokeStyle = sh([124, 110, 92]); for (let q = 0; q <= n; q++) { const [x, y] = at(mix(x0, x1, q / n)), yy = y + 1.1 * u; if (kind === 'pole') { line(c, .16 * u, x, yy, x, yy - 2.6 * u); if (q < n) for (let z = 0; z < 4; z++) line(c, .15 * u, x - .3 * u, yy - (.2 + z * .45) * u, x + (x1 - x0) / n * u * 1.05, yy - (.9 + z * .5) * u); } else line(c, .12 * u, x, yy, x, yy - 1.7 * u, x + (x1 - x0) / n * u, yy - 1.7 * u); } };
-  if (i >= AT.iron && i <= AT.farm && i !== AT.plague && (i > AT.iron || h.s > .3) && luck('fence' + i) < .75) fence(-27, -16.5, 8, 'pole');
-  if (i >= AT.croft && i <= AT.farm && luck('wall') < .75) { const R = rng(5); for (let q = 0; q < 26; q++) { const [x, y] = at(12.5 + q * .5); c.fillStyle = sh([122, 120, 114], .8 + R() * .4); c.beginPath(); c.ellipse(x, y + (1.3 - R() * .9) * u, .6 * u, .42 * u, 0, 0, TAU); c.fill(); } } // a stone wall
-  if ((a = raised(h, AT.croft)) > .3) { c.fillStyle = sh(i > AT.funkis ? [150, 128, 100] : [104, 88, 72]); const len = 15 * smooth(.3, 1, a); c.fillRect(cx + 13 * u, hz - 1.5 * u, len * u, .55 * u); for (let q = 0; q < 4; q++) if (4 + q * 3.4 < len) c.fillRect(cx + (17 + q * 3.4) * u, hz - 1.2 * u, .4 * u, 1.2 * u); } // the jetty
-  if (yearOf(h) > 1893 && luck('flag') < .8) { const x = cx - 14.2 * u, y = top(cx - 14.2 * u) + .6 * u; c.strokeStyle = sh([236, 234, 226]); line(c, .22 * u, x, y, x, y - 15 * u); c.fillStyle = sh([214, 172, 70]); c.beginPath(); c.arc(x, y - 15.1 * u, .28 * u, 0, TAU); c.fill(); if (E.sunUp) E.flag = [x, y - 14.6 * u]; } // the flag, only while the sun is up
-  if ((a = raised(h, AT.own)) > .5 && i < AT.nineties) { c.strokeStyle = sh([96, 76, 58]); const p = [-26, -17.6].map(at); p.forEach(q => { line(c, .4 * u, q[0], q[1] + u, q[0], q[1] - 14 * u); line(c, .3 * u, q[0] - 1.3 * u, q[1] - 13 * u, q[0] + 1.3 * u, q[1] - 13 * u); }); c.strokeStyle = sh([40, 40, 44]); c.lineWidth = Math.max(1, .09 * u); c.beginPath(); c.moveTo(-9, p[0][1] - 15 * u); c.quadraticCurveTo(p[0][0] / 2, p[0][1] - 11 * u, p[0][0], p[0][1] - 13.2 * u); c.quadraticCurveTo((p[0][0] + p[1][0]) / 2, p[0][1] - 11.6 * u, p[1][0], p[1][1] - 13.2 * u); c.quadraticCurveTo(cx - 13 * u, E.y0 - 9.5 * u, cx - 7.4 * u, E.y0 - 7.4 * u); c.stroke(); } // electricity
-  if (i >= AT.fifties && raised(h, i) > .85 && luck('car' + i) < .85) { const x = cx - 24.6 * u, y = hz - 2.5 * u, now = i === AT.today || i === AT.fifties, k = sh(pick('carc' + i, i === AT.today ? [[178, 188, 196], [40, 44, 50], [230, 232, 232], [60, 96, 140], [160, 40, 38]] : i === AT.nineties ? [[52, 74, 112], [120, 36, 40], [60, 92, 74], [170, 172, 170]] : i === AT.fifties ? [[92, 122, 104], [36, 38, 44], [206, 196, 166], [110, 44, 42]] : [[206, 98, 40], [222, 184, 60], [236, 234, 224], [64, 104, 140]])); c.fillStyle = k; if (now) { c.beginPath(); c.moveTo(x, y - .8 * u); c.quadraticCurveTo(x + .1 * u, y - 2 * u, x + 1.6 * u, y - 2.2 * u); c.quadraticCurveTo(x + 3.6 * u, y - 3.6 * u, x + 5.6 * u, y - 3.3 * u); c.quadraticCurveTo(x + 7.4 * u, y - 2.9 * u, x + 8.6 * u, y - 2 * u); c.lineTo(x + 8.7 * u, y - .7 * u); c.closePath(); c.fill(); } else { poly(c, [[x, y - .7 * u], [x + .1 * u, y - 2 * u], [x + 2.1 * u, y - 2.1 * u], [x + 2.8 * u, y - 3.5 * u], [x + 6 * u, y - 3.5 * u], [x + 6.9 * u, y - 2.1 * u], [x + 9 * u, y - 1.9 * u], [x + 9.1 * u, y - .7 * u]]); c.fill(); }
+  if (i >= AT.iron && i <= AT.farm && i !== AT.plague && (i > AT.iron || h.s > .3) && luck('fence' + i) < .75) { fence(-27, -16.5, 8, 'pole'); mark(landHits, 'fence', cx - 27 * u, hz - 5 * u, cx - 16.5 * u, hz - 2 * u, 'home'); }
+  if (i >= AT.croft && luck('wall') < .75) { const g = clamp((yearOf(h) - 1900) / 200); mark(landHits, 'wall', cx + 12.5 * u, hz - 4 * u, cx + 25 * u, hz - 1.6 * u, 'home'); const R = rng(5); for (let q = 0; q < 26; q++) { const [x, y] = at(12.5 + q * .5); c.fillStyle = sh(blendC([122, 120, 114], MOSS, g * (q * 5 % 7) / 7), .8 + R() * .4); const yy = R(); if (g > .3 && (q * 11 % 13) / 13 < (g - .3) * .5) continue; c.beginPath(); c.ellipse(x, y + (1.3 - yy * .9) * u, .6 * u, .42 * u, 0, 0, TAU); c.fill(); } } // a stone wall, left to the moss when the fields are given up
+  if ((a = raised(h, AT.croft)) > .3) { c.fillStyle = sh(i > AT.funkis ? [150, 128, 100] : [104, 88, 72]); const len = 15 * smooth(.3, 1, a); c.fillRect(cx + 13 * u, hz - 1.5 * u, len * u, .55 * u); mark(landHits, 'jetty', cx + 17 * u, hz - 1.8 * u, cx + (13 + len) * u, hz, 'home'); for (let q = 0; q < 4; q++) if (4 + q * 3.4 < len) c.fillRect(cx + (17 + q * 3.4) * u, hz - 1.2 * u, .4 * u, 1.2 * u); } // the jetty
+  if (yearOf(h) > 1893 && i <= AT.today + (luck('mast') < .5 || !!party) * 2 && (luck('flag') < .8 || party)) { mark(landHits, 'flag', cx - 15.2 * u, hz - 20 * u, cx - 9 * u, hz - 14 * u, 'yard'); const x = cx - 14.2 * u, y = top(cx - 14.2 * u) + .6 * u; c.strokeStyle = sh([236, 234, 226]); line(c, .22 * u, x, y, x, y - 15 * u); c.fillStyle = sh([214, 172, 70]); c.beginPath(); c.arc(x, y - 15.1 * u, .28 * u, 0, TAU); c.fill(); if (E.sunUp) E.flag = [x, y - 14.6 * u]; } // the flag, only while the sun is up
+  if ((a = raised(h, AT.own)) > .5 && i < AT.nineties) { c.strokeStyle = sh([96, 76, 58]); const p = [-26, -17.6].map(at); p.forEach(q => { mark(landHits, 'pole', q[0] - 1.3 * u, q[1] - 14 * u, q[0] + 1.3 * u, q[1], 'home'); line(c, .4 * u, q[0], q[1] + u, q[0], q[1] - 14 * u); line(c, .3 * u, q[0] - 1.3 * u, q[1] - 13 * u, q[0] + 1.3 * u, q[1] - 13 * u); }); c.strokeStyle = sh([40, 40, 44]); c.lineWidth = Math.max(1, .09 * u); c.beginPath(); c.moveTo(-9, p[0][1] - 15 * u); c.quadraticCurveTo(p[0][0] / 2, p[0][1] - 11 * u, p[0][0], p[0][1] - 13.2 * u); c.quadraticCurveTo((p[0][0] + p[1][0]) / 2, p[0][1] - 11.6 * u, p[1][0], p[1][1] - 13.2 * u); c.quadraticCurveTo(cx - 13 * u, E.y0 - 9.5 * u, cx - 7.4 * u, E.y0 - 7.4 * u); c.stroke(); } // electricity
+  if (i >= AT.fifties && i <= AT.today && raised(h, i) > .85 && luck('car' + i) < .85) { const x = cx - 24.6 * u, y = hz - 2.5 * u; mark(landHits, 'car', x, y - 3.5 * u, x + 9 * u, y, 'yard'); const now = i === AT.today || i === AT.fifties, k = sh(pick('carc' + i, i === AT.today ? [[178, 188, 196], [40, 44, 50], [230, 232, 232], [60, 96, 140], [160, 40, 38]] : i === AT.nineties ? [[52, 74, 112], [120, 36, 40], [60, 92, 74], [170, 172, 170]] : i === AT.fifties ? [[92, 122, 104], [36, 38, 44], [206, 196, 166], [110, 44, 42]] : [[206, 98, 40], [222, 184, 60], [236, 234, 224], [64, 104, 140]])); c.fillStyle = k; if (now) { c.beginPath(); c.moveTo(x, y - .8 * u); c.quadraticCurveTo(x + .1 * u, y - 2 * u, x + 1.6 * u, y - 2.2 * u); c.quadraticCurveTo(x + 3.6 * u, y - 3.6 * u, x + 5.6 * u, y - 3.3 * u); c.quadraticCurveTo(x + 7.4 * u, y - 2.9 * u, x + 8.6 * u, y - 2 * u); c.lineTo(x + 8.7 * u, y - .7 * u); c.closePath(); c.fill(); } else { poly(c, [[x, y - .7 * u], [x + .1 * u, y - 2 * u], [x + 2.1 * u, y - 2.1 * u], [x + 2.8 * u, y - 3.5 * u], [x + 6 * u, y - 3.5 * u], [x + 6.9 * u, y - 2.1 * u], [x + 9 * u, y - 1.9 * u], [x + 9.1 * u, y - .7 * u]]); c.fill(); }
     c.fillStyle = sh([44, 56, 68]); poly(c, now ? [[x + 2.4 * u, y - 2.2 * u], [x + 3.8 * u, y - 3.1 * u], [x + 5.5 * u, y - 3 * u], [x + 7 * u, y - 2.2 * u]] : [[x + 2.5 * u, y - 2.2 * u], [x + 3.1 * u, y - 3.2 * u], [x + 5.8 * u, y - 3.2 * u], [x + 6.5 * u, y - 2.2 * u]]); c.fill(); c.fillStyle = k; c.fillRect(x + 4.4 * u, y - 3.3 * u, .22 * u, 1.2 * u); for (const q of [1.8, 7]) { c.fillStyle = sh([26, 26, 28]); c.beginPath(); c.arc(x + q * u, y - .65 * u, .72 * u, 0, TAU); c.fill(); c.fillStyle = sh([170, 172, 176]); c.beginPath(); c.arc(x + q * u, y - .65 * u, .34 * u, 0, TAU); c.fill(); } }
 }
+// ---------------------------------------------------------------- traces: what one age leaves behind stays in the next, and sinks slowly into the grass
+const MOSS = [104, 124, 78], STONE = [134, 130, 124];
+const heap = (k, n, w, h, col, seed, moss) => { const r = rng(seed); for (let i = 0; i < n; i++) { const x = (r() * 2 - 1) * w, y = r() * h * (1 - Math.abs(x) / w); k.O(blendC(col, MOSS, r() < moss ? .75 : moss * .4).map(v => v * (.8 + r() * .3)), x, y + .12, .3 + r() * .28, .2 + r() * .16); } };
+// name, from which age, to which, where, how likely, and the drawing. g is how overgrown it is, 0 to 1
+const TRACES = [
+  ['t_hearth', 'forest', 'iron', -7.5, 1, .2, (k, g) => { k.O(blendC([70, 62, 56], MOSS, g * .8), 0, .05, 1.3, .32); for (let i = 0; i < 7; i++) if (i / 7 > g * .7) k.O(blendC(STONE, MOSS, g * .7), (i - 3) * .44, .02 + (i % 2) * .16, .3, .2); }, 'hut'],
+  ['t_hollow', 'farmers', 'bronze', 11, .8, 1, (k, g) => { k.O(blendC([112, 96, 66], MOSS, .4 + g * .5), 0, .1, 3.1, .5); k.O(blendC([66, 54, 42], MOSS, g * .6), 0, .16, 2.3, .3); k.L(.2, blendC([112, 84, 58], MOSS, g * .5), -1.8, .1, -1.5, 1 - g * .7); k.L(.2, blendC([112, 84, 58], MOSS, g * .5), 1.7, .1, 1.3, .8 - g * .5); }],
+  ['t_posts', 'iron', 'plague', 4, .6, .25, (k, g) => { for (let i = 0; i < 12; i++) k.O(blendC([64, 52, 42], MOSS, g * .5), -6 + i * 1.1, (i % 2) * .42 - .05, .28, .12); }],
+  ['t_rosen', 'iron', 'quiet', -26.6, .7, 1, (k, g) => heap(k, 26, 2.2, 1.7, STONE, 71, g * .8)],
+  ['t_logboat', 'hall', 'croft', 19.4, .75, -.6, (k, g) => { const q = blendC([104, 78, 54], [118, 122, 100], g * .7); k.P(q, -3.4, .5 - g * .2, -2.9, 0, 2.9, 0, 3.6, .8 - g * .4, 2.6, .5 - g * .2, -2.4, .42 - g * .2); for (let i = 0; i < 6; i++) k.L(.08, MOSS, -2.4 + i, .2, -2.5 + i, .6 + g * .7); }],
+  ['t_wreck', 'medieval', 'long', 25, .6, -.4, (k, g) => { k.L(.26, [96, 80, 66], -3, .1, 3.1, .1); for (let i = 0; i < 6; i++) k.L(.17, [106, 90, 74], -2.5 + i, .1, -2.75 + i, (1.7 - Math.abs(i - 2.5) * .25) * (1 - g * .45)); k.L(.14, [96, 80, 66], -2.7, .8, 1.2, .9); }],
+  ['t_sill', 'croft', 'fifties', -16.6, .7, .9, (k, g) => { for (let i = 0; i < 11; i++) { k.R(blendC(STONE, MOSS, g * .7).map(v => v * (.85 + (i * 7 % 4) * .08)), -3.2 + i * .56, .05, .5, .5 - g * .2); if (i < 9) k.R(blendC(STONE, MOSS, g * .7).map(v => v * .8), -2.2 + i * .56, 1, .48, .3); } heap(k, 8, .9, 1.1, [120, 104, 92], 19, g); }],
+  ['t_chimney', 'red', 'quiet', 17.3, .9, 1, (k, g) => { const q = blendC([156, 132, 112], MOSS, g * .5); k.R(q, -.95, 0, 1.9, 1.7); k.R(q.map(v => v * .5), -.5, .15, 1, .95); k.P(q, -.95, 1.7, .95, 1.7, .5, 2.4, -.5, 2.4); k.R(q.map(v => v * .94), -.5, 2.3, 1, 2.6 - g * 1.4); k.R(q.map(v => v * .74), .2, 2.3, .3, 2.6 - g * 1.4); k.O(MOSS, -.6, 1.75, .5, .16); for (let i = 0; i < 5 + g * 6; i++) k.O([86, 118, 66].map(v => v * (.85 + i % 3 * .1)), 1.3 + (i * 5 % 7) * .16, .4 + (i * 3 % 8) * .24 * (.4 + g), .42, .32); }],
+  ['t_cellar', 'long', 'quiet', -21.2, .6, 1.4, (k, g, E) => { k.c.fillStyle = E.snow > .3 ? E.roof(MOSS) : E.sh([96, 118, 68]); k.c.beginPath(); k.c.ellipse(k.X(0), k.Y(0), 2.7 * k.u, 2.7 * k.u, 0, Math.PI, 0); k.c.fill(); heap(k, 20, 1.45, 2.1, STONE, 33, g * .4); k.R(STONE.map(v => v * .8), -.9, 0, 1.8, 2); k.R(blendC(DARKW, [120, 118, 110], g * .5), -.6, 0, 1.2, 1.7); k.L(.08, [50, 46, 44], -.55, .4, .55, .4); k.L(.08, [50, 46, 44], -.55, 1.3, .55, 1.3); }],
+  ['t_harrow', 'fifties', 'quiet', 22.4, .6, -.2, (k, g) => { const q = blendC([140, 74, 44], [96, 72, 54], g); for (let i = 0; i < 4; i++) k.L(.1, q, -1.3 + i * .8, .2, -1 + i * .8, 1.25); k.L(.13, q, -1.5, 1.2, 1.7, 1.25); k.L(.13, q, -1.5, .3, 1.5, .3); k.c.strokeStyle = k.col(q); k.c.lineWidth = .13 * k.u; k.c.beginPath(); k.c.ellipse(k.X(2), k.Y(.65), .6 * k.u, .7 * k.u, 0, 0, TAU); k.c.stroke(); for (let i = 0; i < 6; i++) k.L(.07, MOSS, -1.4 + i * .6, 0, -1.5 + i * .62, .5 + g * .6); }],
+  ['t_piles', 'fifties', 'quiet', 31, .75, -1.7, (k, g) => { for (let i = 0; i < 5; i++) k.L(.32, [92, 80, 68], -3 + i * 1.6, 0, -2.95 + i * 1.6, (1.3 - (i * 3 % 4) * .2) * (1 - g * .4)); k.L(.2, [92, 80, 68], -3, .9 - g * .3, -1.3, .75 - g * .4); }],
+  ['t_mast', 'warm', 'quiet', -14.2, .8, .6, (k, g) => { k.L(.2, [196, 194, 186], 0, 0, .3 + g * .5, 9 - g * 3); k.O(MOSS, 0, .1, .7, .3); }],
+  ['t_slab', 'quiet', 'quiet', 12.4, .85, .1, (k, g) => { k.P([166, 164, 158], -3, .1, 2.6, 0, 3, .5, -2.4, .65); k.L(.08, [96, 104, 76], -1, .1, -.4, .6); k.L(.08, [96, 104, 76], .8, .05, .5, .6); for (let i = 0; i < 9; i++) k.L(.09, MOSS, -2.6 + i * .6, .1, -2.7 + i * .62, .7 + (i * 5 % 4) * .2); }]
+];
+function traces(E, h, top) {
+  const { c, u, cx } = E; for (const [id, a, b, x, p, dy, f, was] of TRACES) { const i0 = AT[a], i1 = AT[b]; if (h.i < i0 || h.i > i1 || luck('is' + id) > p) continue; if (id === 't_hearth' && (h.i <= AT.hut || h.i === AT.forest)) continue; if (id === 't_cellar' && h.i >= AT.fifties && h.i <= AT.today && luck('car' + h.i) < .85 || id === 't_chimney' && luck('rune') < .68) continue; if (id === 't_mast' && (luck('flag') > .8 || luck('mast') < .5 || party)) continue;
+    const span = i1 - i0 + 1, g = clamp((h.i - i0 + h.s) / span), al = smooth(i0 === h.i ? .1 : -1, i0 === h.i ? .3 : 0, h.s) * (h.i === i1 && i1 < AGES.length - 1 ? 1 - smooth(.5, .95, h.s) : 1); if (al <= 0) continue;
+    c.save(); c.globalAlpha = al; const X = cx + (x + (luck('dx' + id) - .5) * 1.4) * u, k = kit(c, u, X, Math.min(hz - .35 * u, top(X) + 1.2 * u - dy * .5 * u), E.sh, luck('turn' + id) > .5 ? 1 : -1); f(k, g, E); c.restore(); markBox(landHits, id, k, 'yard'); }
+}
+// ---------------------------------------------------------------- building: where each house stands (left, right, wall, roof), what lies ready, and who does the work
+const SITE = { tundra: [0, 4, .5, 4.5], camp: [-2.3, 6.3, .5, 6], hut: [-3.6, 7.6, .5, 5], farmers: [-8.5, 8.5, 2.8, 5.4], late: [-12, 12, 3, 6.2], bronze: [-13.5, 13.5, 3.2, 6.6], iron: [-16, 16, 2.9, 7.2], hall: [-17.5, 17.5, 3.5, 8.6], viking: [-16, 16, 3.3, 8.4], medieval: [-8, 9.4, 4, 3.1], plague: [-8, 9.4, 3, 2], croft: [-9, 12.6, 3.9, 3.2], long: [-12, 15, 4.6, 3.7], red: [-9, 12.2, 5.4, 4.2], farm: [-9.6, 15.4, 8.6, 3.7], own: [-8.4, 13.2, 5.4, 6.4], funkis: [-8, 11, 9.2, .6], fifties: [-7.4, 12.6, 4.9, 5.6], villa: [-12.4, 16.2, 5, 2.5], nineties: [-9, 15.4, 5.3, 5], today: [-10.4, 16, 5.8, 5], warm: [-13, 13, 5.4, 2.6], quiet: [-13, 13, 5, 5] };
+function materials(E, h, b) { // the pile shrinks as the house grows
+  const id = AGES[h.i].id, s = SITE[id]; if (!s || h.i < AT.farmers || id === 'plague' || h.s < .06 || b >= 1) return; const { c, u, cx } = E, left = clamp(1.08 - b), k = kit(c, u, cx + (s[0] - 3.4) * u, hz - 1.9 * u, E.sh), n = Math.ceil(left * 14), late = h.i >= AT.farm;
+  c.save(); c.globalAlpha = smooth(.06, .1, h.s); for (let i = 0; i < n; i++) { const row = i < 5 ? 0 : i < 9 ? 1 : i < 12 ? 2 : 3, q = i - [0, 5, 9, 12][row]; if (late) k.R([206, 172, 118].map(v => v * (.82 + (i * 7 % 5) * .06)), -2.2 + row * .2 + (i % 2) * .1, i * .17, 4.4, .15); else { const x = -1.6 + row * .4 + q * .8, y = .4 + row * .7; k.O([112, 84, 58], x, y, .42); k.O([208, 174, 124].map(v => v * (.86 + (i % 3) * .07)), x, y, .32); } }
+  if (h.i >= AT.red && h.i <= AT.fifties) for (let i = 0; i < left * 12; i++) k.R([162, 82, 60].map(v => v * (.84 + (i * 5 % 4) * .07)), 2.9 + (i % 4) * .46, (i >> 2) * .34, .42, .3); c.restore(); markBox(landHits, 'pile', k, 'yard');
+}
+function crew(c, P, T, h, col, other, k, H1) { // on the ladder, on the roof, with the horse or the crane
+  const id = AGES[h.i].id, s = SITE[id], b = scene.build, u = U, cx = scene.cx; if (!s || h.i < AT.farmers || b >= 1 || b <= .02) return; const Y = hz - 4.4 * u, wall = clamp((b - .2) / .3), L = v => rgb(v.map(q => q * k)), roof = b > .52 && b < .9, future = h.i > AT.today;
+  if (future) { for (let i = 0; i < 3; i++) { const t = (T * .05 + i / 3) % 1, x = cx + (mix(24, s[0] + 4 + i * 7, smooth(0, .6, t))) * u, y = Y - (s[2] + s[3] + 3 + 7 * Math.sin(t * Math.PI)) * u, q = kit(c, u, x, y, v => L(v)); q.R([60, 64, 70], -.8, 0, 1.6, .3); for (const z of [-1, 1]) q.L(.08, [150, 156, 162], z - .55 * Math.abs(Math.cos(T * 30 + i)), .45, z + .55 * Math.abs(Math.cos(T * 30 + i)), .45); if (t < .62) { q.L(.05, [60, 64, 70], -.5, 0, -.9, -1.6); q.L(.05, [60, 64, 70], .5, 0, .9, -1.6); q.L(.3, [206, 172, 118], -2, -1.7, 2, -1.7); } markBox(liveHits, 'drones', q, 'live'); } }
+  else if (h.i >= AT.villa) {
+    if (b < .3) { const q = kit(c, u, cx + (s[1] + 4) * u, hz - 1.9 * u, v => L(v), -1), a = Math.sin(T * .7) * .5; q.R([48, 48, 52], -1.8, 0, 3.6, .8); q.P([228, 168, 40], -1.7, .9, 1.4, .9, 1.4, 2.2, .3, 2.2, .2, 3.4, -1.2, 3.4, -1.4, 2.2, -1.7, 2); q.R([86, 110, 124], -1, 2.3, 1, .9); q.L(.42, [228, 168, 40], 1, 1.8, 3.2, 4.4 + a, 5.4, 2.4 + a * 1.6); q.P([80, 80, 84], 5, 2.6 + a * 1.6, 5.9, 2.4 + a * 1.6, 5.7, 1.3 + a * 1.6, 4.8, 1.6 + a * 1.6); markBox(liveHits, 'digger', q, 'live'); }
+    else { const q = kit(c, u, cx + (s[1] + 5) * u, hz - 1.9 * u, v => L(v), -1), a = .5 + .5 * Math.sin(T * .22), tx = mix(5, 13, a), ty = s[2] + s[3] + 5; q.R([200, 70, 50], -4.6, 1.1, 2.4, 2.3); q.R([86, 110, 124], -4.4, 2.2, 1, .9); q.R([70, 72, 78], -2.2, 1, 6, .5); for (const x of [-3.6, -1, 2.6]) q.O([30, 30, 32], x, .7, .7); q.L(.4, [228, 168, 40], 0, 1.5, tx, ty); q.L(.06, [50, 50, 54], tx, ty, tx, ty - 2.6); q.L(.32, [206, 172, 118], tx - 2.4, ty - 2.8, tx + 2.4, ty - 2.8); markBox(liveHits, 'crane', q, 'live'); } }
+  else if (h.i >= AT.bronze && b < .55) { const w = stroll(T, 34, s[1] + 4, 1.4, 3), was = visitDay; visitDay = P.day; const q = kit(c, u, cx + w.x * u, hz - 1.2 * u, lum, w.dir); animal(q, 'horse', T, w.go ? 1 : 0); q.L(.1, WOOD, -1, 1.4, -3, .5); if (w.dir < 0) q.L(.6, [124, 96, 68], -3, .4, -8, .3); visitDay = was; person(c, cx + (w.x + 2.6 * w.dir) * u, hz - 1.2 * u, H1, w.go ? 'walk' : 'stand', T, other, k, w.dir); markBox(liveHits, 'haul', q, 'live'); }
+  if (b > .2 && b < .95 && !future) { const x = cx + (s[0] + 2.2) * u, top = Y - (s[2] * (roof ? 1.08 : Math.max(.35, wall)) + .5) * u, foot = hz - 2.6 * u; c.strokeStyle = L([150, 118, 78]); c.lineCap = 'round'; line(c, .2 * u, x - 1.5 * u, foot, x - .1 * u, top); line(c, .2 * u, x - .6 * u, foot, x + .8 * u, top); for (let i = 1; i < 9; i++) { const t = i / 9; line(c, .15 * u, mix(x - 1.5 * u, x - .1 * u, t), mix(foot, top, t), mix(x - .6 * u, x + .8 * u, t), mix(foot, top, t)); }
+    const cl = .5 + .5 * Math.sin(T * .25), q = clamp(cl * 1.4 - .2), py = mix(foot, top + 1.6 * u, q); person(c, mix(x - .9 * u, x + .3 * u, q), py, H1, 'chop', T * (q > .9 ? 1.6 : .4), col, k, 1); mark(liveHits, 'build', x - 2 * u, top - 2 * u, x + 2 * u, foot, 'live'); }
+  if (roof && !future) for (const [t, ph] of [[.34, 0], [.62, 2.4]]) { const x = cx + mix(s[0], s[1], t) * u, kr = clamp((b - .52) / .3), y = Y - (s[2] + s[3] * mix(.25, .9, kr) * (s[3] > 1 ? 1 : 0) + (s[3] > 1 ? 0 : .9)) * u; person(c, x, y, H1, 'chop', T * 1.5 + ph, ph ? other : col, k, ph ? -1 : 1); mark(liveHits, 'build', x - 1.6 * u, y - 4 * u, x + 1.6 * u, y, 'live'); }
+}
+// ---------------------------------------------------------------- after today. Nobody knows, so these two are guesses
+Object.assign(HOMES, {
+  warm(E, b) { // rooms under a meadow, open to the lake
+    const { c, u, sh } = E, [kw, kr, kd] = step3(b), x = E.cx, y = E.y0 + .7 * u, a = 14.5 * u, hh = 8 * u, A = 11 * u, B = 5.4 * u; if (b <= 0) return; const arch = (q, w, z) => { c.beginPath(); c.ellipse(x, y, w, z, 0, Math.PI, 0); c.closePath(); };
+    c.strokeStyle = sh([196, 156, 104]); c.lineCap = 'round'; const n = clamp(b / .3); if (kr < 1) for (let i = 0; i < 5; i++) if (i / 5 < n) { c.lineWidth = .4 * u; c.beginPath(); c.ellipse(x + (i - 2) * .5 * u, y, A + (4 - i) * .7 * u, B + (4 - i) * .55 * u, 0, Math.PI, 0); c.stroke(); }
+    rising(c, y, hh + u, clamp((b - .42) / .4), () => { thatch(E, () => arch(0, a, hh), x - a, x + a, y, y - hh, true); if (E.snow < .3) { const R = rng(15), m = E.turf; for (let i = 0; i < 90; i++) { const t = Math.PI * (1.04 + R() * .92), z = .78 + R() * .22, X = x + Math.cos(t) * a * z, Y = y + Math.sin(t) * hh * z; c.strokeStyle = E.roof(m.map(v => v * 1.15)); line(c, .09 * u, X, Y, X + (R() - .5) * .4 * u, Y - (.4 + R() * .6) * u); if (i % 4 === 0) { c.fillStyle = sh([[232, 226, 240], [226, 120, 150], [240, 206, 80]][i % 3]); c.beginPath(); c.arc(X, Y - .8 * u, .17 * u, 0, TAU); c.fill(); } } } });
+    if (kr > .4) { c.fillStyle = sh([206, 168, 116]); arch(0, A + .5 * u, B + .5 * u); c.fill(); c.fillStyle = sh([70, 56, 44]); arch(0, A, B); c.fill(); }
+    if (kd > 0) { c.save(); c.globalAlpha = kd; arch(0, A, B); c.fillStyle = E.glass; c.fill(); c.clip(); if (E.lit) { const q = c.createLinearGradient(0, y - B, 0, y); q.addColorStop(0, 'rgba(120,60,20,.35)'); q.addColorStop(1, 'rgba(255,240,200,.25)'); c.fillStyle = q; c.fillRect(x - A, y - B, A * 2, B); } c.fillStyle = sh([206, 168, 116]); for (let i = -4; i <= 4; i++) c.fillRect(x + i * 2.4 * u - .13 * u, y - B, .26 * u, B); c.fillRect(x - A, y - 3.3 * u, A * 2, .2 * u); c.fillStyle = sh([150, 112, 74]); c.fillRect(x - 1.1 * u, y - 3.2 * u, 2.2 * u, 3.2 * u); for (const q of [-6, 6.3]) { c.fillStyle = sh([76, 122, 66]); for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x + (q + i * .4 - .6) * u, y - (.7 + i % 2 * .6) * u, .6 * u, .5 * u, 0, 0, TAU); c.fill(); } } c.restore(); c.fillStyle = sh([186, 150, 106]); c.fillRect(x - A - u, y - .1 * u, A * 2 + 2 * u, .5 * u); glow(E, x, y - 2 * u, 13 * u, .4); }
+    E.smoke = [];
+  },
+  quiet(E, b) { // three round houses on legs, tied together by a walkway
+    const { c, u, sh } = E; if (b <= 0) return; const at = [[-9, 3.4, 3.4], [0, 4.6, 4], [9, 3, 3.2]], g = v => E.cx + v * u, y = E.y0 + .8 * u, deck = smooth(.5, .75, b);
+    c.strokeStyle = sh([134, 104, 74]); c.lineCap = 'round'; if (deck > 0) for (const [p, q] of [[0, 1], [1, 2]]) { const [x0, h0] = at[p], [x1, h1] = at[q]; c.lineWidth = .3 * u; const X = v => mix(g(x0 + 3), g(x1 - 3), v * deck), Y = v => mix(y - h0 * u, y - h1 * u, v * deck) + Math.sin(v * Math.PI) * .7 * u; c.beginPath(); for (let i = 0; i <= 8; i++) c.lineTo(X(i / 8), Y(i / 8)); c.stroke(); for (let i = 0; i <= 8; i += 2) line(c, .12 * u, X(i / 8), Y(i / 8), X(i / 8), Y(i / 8) - 1.4 * u); c.lineWidth = .1 * u; c.beginPath(); for (let i = 0; i <= 8; i++) c.lineTo(X(i / 8), Y(i / 8) - 1.4 * u); c.stroke(); }
+    at.forEach(([px, leg, r], n) => { const q = clamp((b - n * .12) / .7), x = g(px), my = y - (leg + r * .72) * u, kl = clamp(q / .3), ks = clamp((q - .25) / .6), kd = smooth(.85, 1, q); c.strokeStyle = sh([120, 94, 68]); for (const z of [-1.7, -.5, .8, 1.9]) line(c, .32 * u, x + z * u, y + .3 * u, x + z * .7 * u, y + .3 * u - (leg + .8) * kl * u); if (ks <= 0) return;
+      const shell = () => { c.beginPath(); c.ellipse(x, my, r * u, r * .84 * u, 0, 0, TAU); }; rising(c, my + r * .84 * u, r * 1.68 * u, ks, () => { shell(); c.fillStyle = sh([176, 136, 92]); c.fill(); c.save(); shell(); c.clip(); c.strokeStyle = sh([126, 94, 62]); for (let i = -7; i < 8; i++) { c.lineWidth = .1 * u; c.beginPath(); c.ellipse(x, my, Math.abs(i) / 7.5 * r * u + .01, r * .84 * u, 0, i < 0 ? Math.PI / 2 : -Math.PI / 2, i < 0 ? Math.PI * 1.5 : Math.PI / 2); c.stroke(); } c.fillStyle = E.roof([104, 132, 78]); c.beginPath(); c.ellipse(x, my - r * .86 * u, r * .95 * u, r * .5 * u, 0, 0, TAU); c.fill(); const s = c.createLinearGradient(x - r * u, 0, x + r * u, 0); s.addColorStop(0, 'rgba(255,240,210,.12)'); s.addColorStop(1, 'rgba(0,0,0,.3)'); c.fillStyle = s; c.fillRect(x - r * u, my - r * u, r * 2 * u, r * 2 * u); c.restore(); });
+      if (kd > 0) { c.globalAlpha = kd; c.fillStyle = sh([110, 82, 56]); c.beginPath(); c.arc(x - .2 * u, my + .1 * u, r * .47 * u, 0, TAU); c.fill(); c.fillStyle = E.glass; c.beginPath(); c.arc(x - .2 * u, my + .1 * u, r * .4 * u, 0, TAU); c.fill(); c.globalAlpha = 1; glow(E, x, my, r * 2.4 * u, .34); } }); E.smoke = [];
+  }
+});
 function glacier(c, P, k, h) { // the edge of the ice sheet, drawing back
   const lift = mix(4, 27, k) * U, edge = x => hz - 9 * U - lift * (.62 + .2 * Math.sin(x / W * 5 + 1) + .1 * Math.sin(x / W * 17) + .06 * Math.sin(x / W * 43)) * mix(1, .45 + x / W * .8, 1 - k), lit = blend(P.mid, [238, 246, 252], mix(.16, .82, P.day)), deep = blend(P.top, [120, 178, 208], mix(.14, .7, P.day));
   c.save(); c.globalAlpha = smooth(0, .12, k); c.beginPath(); c.moveTo(0, hz); for (let x = 0; x <= W + 8; x += 6) c.lineTo(x, edge(x)); c.lineTo(W, hz); c.closePath(); const q = c.createLinearGradient(0, hz - 9 * U - lift, 0, hz - 4 * U); q.addColorStop(0, rgb(lit)); q.addColorStop(.5, rgb(blend(lit, deep, .35))); q.addColorStop(1, rgb(blend(lit, deep, .85))); c.fillStyle = q; c.fill(); c.clip();
@@ -763,20 +896,21 @@ function campfire(c, x, y, T, P, hot) {
 }
 const stroll = (T, a, b, v, ph) => { const len = Math.abs(b - a) / v, rest = 5, t = (T + ph) % (2 * (len + rest)), back = t > len + rest, q = back ? t - len - rest : t; return { x: back ? mix(b, a, clamp(q / len)) : mix(a, b, clamp(q / len)), go: q < len, dir: (b > a ? 1 : -1) * (back ? -1 : 1) }; };
 function drawLife(c, P, d, T, alt, h) {
-  const u = U, cx = scene.cx, hr = d.getHours() + d.getMinutes() / 60, i = h.i, b = scene.build, k = mix(.2, 1, P.day), wet = wx.rain > .35 || wx.snow > .6, light = alt > -5, age = AGES[i], home = !!age.wear, early = i <= AT.hut, up = home && hr > 5.5 && hr < 22.5 && !wet, day = up && light, eve = up && alt < 3 && hr > 15, col = age.wear ? age.wear.map((v, n) => tint('wear' + i + n, v, .5)) : [[90, 90, 90], [70, 70, 70]], other = col && [col[1].map(v => v * 1.25), col[0].map(v => v * .7)], y1 = hz - 2 * u, y2 = hz - 1.4 * u, H1 = 3.5 * u;
+  scene.fire = 0; const u = U, cx = scene.cx, hr = d.getHours() + d.getMinutes() / 60, i = h.i, b = scene.build, k = mix(.2, 1, P.day), wet = wx.rain > .35 || wx.snow > .6, light = alt > -5, age = AGES[i], home = !!age.wear, early = i <= AT.hut, up = home && hr > 5.5 && hr < 22.5 && !wet, day = up && light, eve = up && alt < 3 && hr > 15, col = age.wear ? age.wear.map((v, n) => tint('wear' + i + n, v, .5)) : [[90, 90, 90], [70, 70, 70]], other = col && [col[1].map(v => v * 1.25), col[0].map(v => v * .7)], y1 = hz - 2 * u, y2 = hz - 1.4 * u, H1 = 3.5 * u;
   if (scene.flag) { const [fx, fy] = scene.flag, w = 5 * u, hh = 3.1 * u; for (let q = 0; q < 14; q++) { const t = q / 14, dy = Math.sin(T * 3.2 - t * 5) * .35 * u * t * clamp(wx.wind / 4) + t * t * hh * .9 * (1 - clamp(wx.wind / 4)), X = fx + t * w * (.45 + .55 * clamp(wx.wind / 4)), sw = w / 14 + 1, band = t > .28 && t < .42; c.fillStyle = rgb((band ? [250, 204, 40] : [20, 92, 160]).map(v => v * k)); c.fillRect(X, fy + dy, sw, hh); if (!band) { c.fillStyle = rgb([250, 204, 40].map(v => v * k)); c.fillRect(X, fy + dy + hh * .4, sw, hh * .2); } } }
-  if (i === AT.tundra && light) { for (let q = 0; q < 6; q++) { const s = stroll(T, 26 + q * 2.6, 48 + q * 3, .5, q * 9); beast(c, cx + s.x * u, hz - (.5 + (q % 3) * .5) * u, (.62 + (q % 2) * .1) * u, 'deer', T + q * 4, k, s.dir); } if (h.s < .4) for (let q = 0; q < 3; q++) beast(c, cx + (-9 + q * 7 + Math.sin(T * .02 + q) * 2) * u, hz - (2 + q * .4) * u, .74 * u, 'deer', T + q * 7, k, q % 2 ? 1 : -1); }
+  if (i === AT.tundra && light) { for (let q = 0; q < 6; q++) { const s = stroll(T, 26 + q * 2.6, 48 + q * 3, .5, q * 9); mark(liveHits, 'deer', cx + (s.x - 2.4) * u, hz - 4 * u, cx + (s.x + 2.4) * u, hz, 'live'); beast(c, cx + s.x * u, hz - (.5 + (q % 3) * .5) * u, (.62 + (q % 2) * .1) * u, 'deer', T + q * 4, k, s.dir); } if (h.s < .4) for (let q = 0; q < 3; q++) beast(c, cx + (-9 + q * 7 + Math.sin(T * .02 + q) * 2) * u, hz - (2 + q * .4) * u, .74 * u, 'deer', T + q * 7, k, q % 2 ? 1 : -1); }
   if (!home) return;
   const first = i === AT.camp || i === AT.tundra, settled = !first || h.s > (i === AT.tundra ? .45 : .3), by = y => y + Math.sin(T * .9) * .12 * u;
   // boats: a dugout, a clinker-built boat, a rowing boat, a motor boat
   const kind = i < AT.hut ? null : i < AT.hall ? 'log' : i <= AT.viking ? 'viking' : i < AT.fifties ? 'row' : 'motor', out = kind && day && !wx.fog && (hr < 11 || hr > 16) && i < AT.today, bx = out ? cx + (38 + 7 * Math.sin(T * .03)) * u : cx + (i >= AT.croft ? 31.5 : 29.5) * u;
-  if (kind && !(P.day < .02 && out)) { if (out) person(c, bx - u, by(hz) - .5 * u, H1, i < AT.fifties || hr > 17 ? 'fish' : 'stand', T, other, k, 1); boat(c, bx, by(hz), kind, u, k); }
+  if (kind && !(P.day < .02 && out)) { if (out) person(c, bx - u, by(hz) - .5 * u, H1, i < AT.fifties || hr > 17 ? 'fish' : 'stand', T, other, k, 1); boat(c, bx, by(hz), kind, u, k); mark(liveHits, out && i < AT.fifties ? 'fishing' : kind, bx - 5 * u, hz - (out ? 5 : 2) * u, bx + 5 * u, hz + .4 * u, 'live'); }
   // the fire
-  const fx = cx + (early ? -7.5 : -13.5) * u, fy = hz - 1.7 * u, begun = !first ? 1 : i === AT.camp ? smooth(.26, .32, h.s) : smooth(.42, .48, h.s), burning = begun * (early ? (wx.rain > .7 ? .4 : 1) : i === AT.farmers || b < 1 && i < AT.long ? (up ? 1 : .15) : eve && (i < AT.croft || i > AT.funkis) ? 1 : 0);
-  if (begun > 0 && (i < AT.croft || burning > 0)) { campfire(c, fx, fy, T, P, burning); if (burning > .1) smokeAt(c, P, T, fx, fy - 2 * u, .8); }
+  const fx = cx + (early ? -7.5 : -13.5) * u, fy = hz - 1.7 * u, begun = !first ? 1 : i === AT.camp ? smooth(.26, .32, h.s) : smooth(.42, .48, h.s), burning = begun * (early ? (wx.rain > .7 ? .4 : 1) : i === AT.farmers || b < 1 && i < AT.long ? (up ? 1 : .15) : eve && (i < AT.croft || i > AT.funkis) ? 1 : 0) || (party && P.day < .5 && up ? 1 : 0);
+  if (begun > 0 && (i < AT.croft || burning > 0)) { campfire(c, fx, fy, T, P, burning); scene.fire = burning; if (burning > .1) mark(liveHits, 'fire', fx - 1.6 * u, fy - 3.4 * u, fx + 1.6 * u, fy + .6 * u, 'live'); if (burning > .1) smokeAt(c, P, T, fx, fy - 2 * u, .8); }
+  if (day) crew(c, P, T, h, col, other, k, H1);
   const list = [];
   // work: felling, carrying and raising
-  if (day && b < 1 && (!first || h.s > (i === AT.tundra ? .4 : .05))) { if (i !== AT.tundra) list.push(['chop', cx - 19.5 * u, y1 - .6 * u, 1, T, col]); if (b > .02) { const s = stroll(T, -15, -3, 1.5, 0); list.push([s.dir > 0 && s.go ? 'carry' : s.go ? 'walk' : 'stand', cx + s.x * u, y1, s.dir, T, other]); list.push(['chop', cx + 8.5 * u, y1 - .5 * u, -1, T * 1.5 + 2, col]); } }
+  if (day && b < 1 && (!first || h.s > (i === AT.tundra ? .4 : .05))) { if (i !== AT.tundra) { if (i < AT.villa) list.push(['chop', cx - 19.5 * u, y1 - .6 * u, 1, T, col]); } if (b > .02) { const s = stroll(T, -15, -3, 1.5, 0); list.push([s.dir > 0 && s.go ? 'carry' : s.go ? 'walk' : 'stand', cx + s.x * u, y1, s.dir, T, other]); list.push(['chop', cx + 8.5 * u, y1 - .5 * u, -1, T * 1.5 + 2, col]); } }
   if (settled && b >= 1) {
     if (day) { const s = stroll(T, -11, 13, 1.25, 7); list.push([s.go ? 'walk' : 'stand', cx + s.x * u, y1, s.dir, T, other]);
       if (i < AT.villa && hr > 7 && hr < 18 && luck('digs' + i) < .65) list.push([early ? 'stand' : 'dig', cx + 13.4 * u, y1 - .3 * u, 1, T + 1, col]);
@@ -784,16 +918,16 @@ function drawLife(c, P, d, T, alt, h) {
       if (i >= AT.croft && hr > 13 && hr < 20 && luck('angler' + i) < .6) list.push(['fish', cx + 26.6 * u, hz - 1.5 * u, 1, T, col]); }
   }
   if (up && burning > .5 && begun >= 1 && (early || eve)) { list.push(['sit', fx - 3.6 * u, fy + .3 * u, 1, T, col]); if (b >= 1 || eve) list.push(['sit', fx + 3.6 * u, fy + .3 * u, -1, T + 2, other]); }
-  for (const [pose, x, y, dir, t, cl, sc = 1] of list) person(c, x, y, H1 * sc, pose, t, cl, Math.max(k, burning > .5 && Math.abs(x - fx) < 6 * u ? .62 : 0), dir);
-  if (day && i >= AT.camp && settled && luck('dog' + i) < .75) { const s = stroll(T, -9, 11, 3, 15); beast(c, cx + s.x * u, y2 + .3 * u, .44 * u, 'dog', s.go ? T : 0, k, s.dir); }
+  for (const [pose, x, y, dir, t, cl, sc = 1] of list) mark(liveHits, { chop: 'chop', carry: 'carry', dig: 'dig', fish: 'fishing', sit: 'sitting' }[pose] || 'person', x - 1.2 * u, y - H1 * sc, x + 1.2 * u, y, 'live'), person(c, x, y, H1 * sc, pose, t, cl, Math.max(k, burning > .5 && Math.abs(x - fx) < 6 * u ? .62 : 0), dir);
+  if (day && i >= AT.camp && settled && luck('dog' + i) < .75) { const s = stroll(T, -9, 11, 3, 15); mark(liveHits, 'dog', cx + (s.x - 1.3) * u, y2 - 1.6 * u, cx + (s.x + 1.3) * u, y2 + .3 * u, 'live'); beast(c, cx + s.x * u, y2 + .3 * u, .44 * u, 'dog', s.go ? T : 0, k, s.dir); }
   if (light && !wet && i >= AT.farmers && i <= AT.farm && b >= 1 && wx.ground < .4) { // cattle and sheep, some years more than others
-    for (let n = 0; n < (luck('cows' + i) * 3.6 | 0); n++) beast(c, cx + (20.6 + n * 3.4 + Math.sin(T * .012 + n * 2) * 1.3) * u, hz - (1.9 - n * .5) * u, .72 * u, 'cow', T + n * 5, k, luck('cd' + n) > .5 ? 1 : -1);
-    for (let n = 0; n < (luck('sheep' + i) * 5 | 0); n++) beast(c, cx + (-20.4 - n * 1.9 + Math.sin(T * .014 + n * 2) * .8) * u, hz - (1.6 - n * .22) * u, (n === 2 ? .44 : .62) * u, i > AT.late ? 'sheep' : 'cow', T + n * 4, k, luck('sd' + n) > .5 ? 1 : -1);
+    for (let n = 0; n < (luck('cows' + i) * 3.6 | 0); n++) mark(liveHits, 'cow', cx + (18.6 + n * 3.4) * u, hz - 4.6 * u, cx + (22.8 + n * 3.4) * u, hz - u, 'live'), beast(c, cx + (20.6 + n * 3.4 + Math.sin(T * .012 + n * 2) * 1.3) * u, hz - (1.9 - n * .5) * u, .72 * u, 'cow', T + n * 5, k, luck('cd' + n) > .5 ? 1 : -1);
+    for (let n = 0; n < (luck('sheep' + i) * 5 | 0); n++) mark(liveHits, i > AT.late ? 'sheep' : 'cow', cx + (-21.8 - n * 1.9) * u, hz - 4 * u, cx + (-19 - n * 1.9) * u, hz - u, 'live'), beast(c, cx + (-20.4 - n * 1.9 + Math.sin(T * .014 + n * 2) * .8) * u, hz - (1.6 - n * .22) * u, (n === 2 ? .44 : .62) * u, i > AT.late ? 'sheep' : 'cow', T + n * 4, k, luck('sd' + n) > .5 ? 1 : -1);
   }
-  if (i === AT.today && P.day < .4) { c.fillStyle = 'rgba(255,214,150,.9)'; for (let q = 0; q < 5; q++) { c.beginPath(); c.arc(cx + (14.5 + q * 3) * u, hz - 1.9 * u, .2 * u, 0, TAU); c.fill(); } } // lamps on the jetty
+  if (i >= AT.today && P.day < .4) { c.fillStyle = 'rgba(255,214,150,.9)'; for (let q = 0; q < 5; q++) { c.beginPath(); c.arc(cx + (14.5 + q * 3) * u, hz - 1.9 * u, .2 * u, 0, TAU); c.fill(); } } // lamps on the jetty
 }
 function smokeAt(c, P, T, x, y, s) { for (let i = 0; i < 12; i++) { const t = (T * .055 + i / 12) % 1; c.fillStyle = rgb(blend(P.hor, [205, 208, 214], .4 * P.day + .1), .2 * s * (1 - t) * Math.min(1, t * 8)); c.beginPath(); c.arc(x + t * t * (2 + wx.wind * 3) * U + Math.sin(T * .4 + t * 7) * U * t, y - t * 19 * U * s, (.55 + t * 2.7) * U * s, 0, TAU); c.fill(); } }
-function turbines(c, P, T, h) { const a = h.i === AT.today ? smooth(.1, .4, h.s) : 0; if (!a) return; c.strokeStyle = rgb(blend(P.hor, P.day > .5 ? [250, 252, 254] : P.far, .5), a); c.lineCap = 'round'; [[.60, 13], [.67, 15], [.745, 12], [.52, 11], [.81, 14]].filter((q, n) => luck('wt' + n) < .55).forEach(([x, hh], n) => { const X = x * W, y = hz - 25 * U, Y = y - hh * U * .5; line(c, .28 * U, X, y + 6 * U, X, Y); for (let q = 0; q < 3; q++) { const r = T * (.35 + wx.wind * .06) + q * TAU / 3 + n; line(c, .2 * U, X, Y, X + Math.cos(r) * 4 * U, Y + Math.sin(r) * 4 * U); } if (P.day < .3 && Math.sin(T * 2.2) > .2) { c.fillStyle = 'rgba(255,60,50,.8)'; c.beginPath(); c.arc(X, Y, .22 * U, 0, TAU); c.fill(); } }); }
+function turbines(c, P, T, h) { const a = h.i === AT.today ? smooth(.1, .4, h.s) : h.i === AT.warm ? 1 : h.i === AT.quiet ? 1 - smooth(.1, .5, h.s) : 0; if (!a) return; c.strokeStyle = rgb(blend(P.hor, P.day > .5 ? [250, 252, 254] : P.far, .5), a); c.lineCap = 'round'; [[.60, 13], [.67, 15], [.745, 12], [.52, 11], [.81, 14]].filter((q, n) => luck('wt' + n) < .55).forEach(([x, hh], n) => { const X = x * W, y = hz - 25 * U, Y = y - hh * U * .5; mark(liveHits, 'turbine', X - 4 * U, Y - 4 * U, X + 4 * U, y + 6 * U, 'far'); line(c, .28 * U, X, y + 6 * U, X, Y); for (let q = 0; q < 3; q++) { const r = T * (.35 + wx.wind * .06) + q * TAU / 3 + n; line(c, .2 * U, X, Y, X + Math.cos(r) * 4 * U, Y + Math.sin(r) * 4 * U); } if (P.day < .3 && Math.sin(T * 2.2) > .2) { c.fillStyle = 'rgba(255,60,50,.8)'; c.beginPath(); c.arc(X, Y, .22 * U, 0, TAU); c.fill(); } }); }
 
 let cloudT = 0; const AU = document.createElement('canvas');
 function paintClouds(P, lowlight) {
@@ -803,6 +937,7 @@ function paintClouds(P, lowlight) {
     for (let i = 0; i < 46; i++) { const u = rnd() * 2 - 1, e = 1 - u * u, x = 192 + u * 150, y = 72 - rnd() * 40 * e, r = 10 + rnd() * 26 * e; c.save(); c.translate(x, y); c.scale(1.9, 1); const q = c.createRadialGradient(0, 0, 0, 0, 0, r), col = blend(body, under, clamp((y - 38) / 34)); q.addColorStop(0, rgb(col, .34)); q.addColorStop(.6, rgb(col, .17)); q.addColorStop(1, rgb(col, 0)); c.fillStyle = q; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); }
   });
 }
+let lights = 0; // the real northern lights, 0 to 1
 function drawSky(P, S, d, T) {
   const c = sg, gr = c.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, rgb(P.top)); gr.addColorStop(.58, rgb(P.mid)); gr.addColorStop(1, rgb(P.hor)); c.fillStyle = gr; c.fillRect(0, 0, W, hz);
   const at = o => [W * (.5 + (o.az - 180) / 190), hz * .84 - o.alt / 62 * hz * .84], [sx, sy] = at(S.sun), [mx, my] = at(S.moon);
@@ -810,9 +945,9 @@ function drawSky(P, S, d, T) {
   if (night > .01) { const n = Math.min(STARS.length, 330 + mem.stars | 0), rot = (d / 864e5 % 1) * .7; for (let i = 0; i < n; i++) { const s = STARS[i], tw = .55 + .3 * Math.sin(T * .9 * (1 + s[2]) + s[3]) + snd.high * (i % 3 ? .5 : 1.5), r = (.45 + s[2] * s[2] * 1.15) * D * (1 + snd.high * (i % 5 ? 0 : .9)); c.fillStyle = `rgba(${i % 7 ? '225,234,255' : '255,220,180'},${clamp(tw * night * (1 - s[1] * .75))})`; c.beginPath(); c.arc(((s[0] + rot) % 1) * W, s[1] * hz * .86, r, 0, TAU); c.fill(); } }
   const glow = (x, y, r, col, a) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rgb(col, a)); q.addColorStop(.35, rgb(col, a * .35)); q.addColorStop(1, rgb(col, 0)); c.fillStyle = q; c.fillRect(0, 0, W, hz); };
   const low = 1 - smooth(4, 28, S.sun.alt), sol = blend([255, 246, 218], [255, 150, 78], low), up = smooth(-10, 0, S.sun.alt) * (1 - wx.cloud * .75);
-  if (up > .01) { glow(sx, Math.min(sy, hz * .95), hz * (.7 + snd.level * .2), sol, .55 * up); if (S.sun.alt > -1.5) { c.fillStyle = rgb(blend(sol, [255, 255, 240], .45), clamp(1.1 - wx.cloud)); c.beginPath(); c.arc(sx, sy, 2.5 * U, 0, TAU); c.fill(); } }
+  if (up > .01) { glow(sx, Math.min(sy, hz * .95), hz * (.7 + snd.level * .2), sol, .55 * up); if (S.sun.alt > -1.5) { c.fillStyle = rgb(blend(sol, [255, 255, 240], .45), clamp(1.1 - wx.cloud)); c.beginPath(); c.arc(sx, sy, 2.5 * U, 0, TAU); c.fill(); mark(liveHits, 'sun', sx - 3 * U, sy - 3 * U, sx + 3 * U, sy + 3 * U, 'far'); } }
   if (S.moon.alt > -2) { // the phase, lit from the sun's side
-    const r = 2.3 * U, vis = clamp(1.15 - wx.cloud) * mix(1, .35, P.day); if (S.lit > .1) glow(mx, my, r * 9, [190, 208, 240], .3 * S.lit * vis * (1 - P.day));
+    const r = 2.3 * U; mark(liveHits, 'moon', mx - r, my - r, mx + r, my + r, 'far'); const vis = clamp(1.15 - wx.cloud) * mix(1, .35, P.day); if (S.lit > .1) glow(mx, my, r * 9, [190, 208, 240], .3 * S.lit * vis * (1 - P.day));
     c.save(); c.translate(mx, my); c.rotate((S.age < .5 ? -.35 : .35)); if (S.age > .5) c.scale(-1, 1); c.fillStyle = rgb([244, 240, 224], vis); c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); const k = Math.cos(S.age * TAU); c.ellipse(0, 0, r * Math.abs(k), r, 0, Math.PI / 2, -Math.PI / 2, k > 0); c.fill(); c.restore();
   }
   // clouds, lit from below when the sun is low
@@ -820,20 +955,111 @@ function drawSky(P, S, d, T) {
   if (!cloudT || cloudT !== landT) { cloudT = landT; paintClouds(P, lowlight); }
   CLOUDS.forEach((k, i) => { const a = clamp(wx.cloud * 1.5 * CLOUDS.length - i); if (a <= 0) return; const s = k.s * 26 * U, x = ((k.x + T * k.v * wx.wind * .00022) % 1.6 - .3) * W; c.globalAlpha = a * .9; c.drawImage(k.c, x - s * 1.6, k.y * hz * .8 - s * .55, s * 3.2, s * .9); });
   c.globalAlpha = 1;
-  // northern lights: on dark nights, in the colour of the harmony, only while there is music
-  const au = night * snd.sat;
+  rainbow(c, P, S);
+  // northern lights: on dark nights, when they are really out or while there is music, which also colours them
+  const au = night * Math.max(snd.sat, lights * (.75 + .25 * Math.sin(T * .11)));
   if (au > .02) {
+    mark(liveHits, 'aurora', 0, hz * .1, W, hz * .6, 'sky');
     const w = 200, hh = 100, a = AU.getContext('2d'); if (AU.width !== w) { AU.width = w; AU.height = hh; } a.clearRect(0, 0, w, hh); a.globalCompositeOperation = 'lighter';
     for (let b = 0; b < 2; b++) for (let i = 0; i < w; i++) {
-      const u = i / w, f = .5 + .5 * Math.sin(u * 9 + T * .23 + b * 2) * Math.sin(u * 23 - T * .4 + b), y = hh * (.5 - b * .13 + .1 * Math.sin(u * 5 + T * .13 + b * 3) + .035 * Math.sin(u * 13 - T * .3)), h = hh * (.16 + .26 * f * (.4 + snd.mid * .8));
+      const u = i / w, f = .5 + .5 * Math.sin(u * 9 + T * .23 + b * 2) * Math.sin(u * 23 - T * .4 + b), y = hh * (.5 - b * .13 + .1 * Math.sin(u * 5 + T * .13 + b * 3) + .035 * Math.sin(u * 13 - T * .3)), h = hh * (.16 + .26 * f * (.4 + Math.max(snd.mid * .8, lights * .45)));
       const hue = 142 + 34 * Math.sin(snd.hue * RAD) + b * 14 + u * 14, q = a.createLinearGradient(0, y - h, 0, y + h * .14); q.addColorStop(0, rgb(hsl(hue + 60, .5, .5), 0)); q.addColorStop(.45, rgb(hsl(hue + 34, .55, .5), clamp(au * (.03 + f * .16)))); q.addColorStop(.82, rgb(hsl(hue, .7, .55), clamp(au * (.12 + f * .46)))); q.addColorStop(1, rgb(hsl(hue, .7, .55), 0));
       a.fillStyle = q; a.fillRect(i, y - h, 1, h * 1.14);
     }
     c.globalCompositeOperation = 'lighter'; c.imageSmoothingQuality = 'high'; c.drawImage(AU, 0, 0, W, hz); c.globalCompositeOperation = 'source-over';
   }
+  fireworks(c, P, T, d);
   return [sx, sy, mx, my];
 }
 
+// ---------------------------------------------------------------- thunder, rainbows and the real northern lights
+let wet = 0, bolt = null, boltT = 6; const space = { kp: null, t: 0 };
+/** The planetary K index, 0 to 9, from NOAA. It is measured every three hours. */
+async function getSpace() {
+  if (Date.now() - space.t < 50 * 60000) return; space.t = Date.now();
+  try { const r = await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'); if (!r.ok) throw 0; const l = await r.json(), q = l[l.length - 1], v = +(Array.isArray(q) ? q[1] : q.Kp); if (isFinite(v)) { space.kp = v; store('kp', { t: Date.now(), kp: v }); } }
+  catch (e) { const o = store('kp'); space.kp = o && Date.now() - o.t < 6 * 36e5 ? o.kp : null; space.t = Date.now() - 40 * 60000; } info();
+}
+/** How much of the northern lights can be seen from here, 0 to 1. The magnetic latitude decides, not the one on the map. */
+function auroraNow(h) {
+  if (histRun) return luck('aurora' + h.i) < .3 ? .75 : 0; if (space.kp === null || Math.abs(shift) > 6 * 36e5 || dayRun) return 0;
+  const a = cfg.lat * RAD, p = 80.8 * RAD, m = Math.abs(Math.asin(Math.sin(a) * Math.sin(p) + Math.cos(a) * Math.cos(p) * Math.cos((cfg.lon + 72.8) * RAD)) / RAD), edge = 66.5 - 2 * space.kp; return smooth(edge - 4, edge + 3, m);
+}
+function rainbow(c, P, S) { // drawn where it really would be: 42 degrees from the point opposite the sun
+  const alt = S.sun.alt, k = smooth(.04, .3, wet) * smooth(.88, .6, wx.cloud) * smooth(0, 3, alt) * smooth(43, 38, alt) * (1 - wx.fog); if (k < .02) return;
+  const X = az => W * (.5 + (az - 180) / 190), ry = hz * .84 / 62, rx = W / 190, y = hz * .84 + alt * ry; for (const az of [S.sun.az - 180, S.sun.az + 180]) { const x = X(az); if (x < -60 * rx || x > W + 60 * rx) continue; for (const [r, a, turn] of [[42, .62, 1], [51.5, .16, -1]]) for (let i = 0; i < 9; i++) { const q = turn > 0 ? i / 8 : 1 - i / 8; c.strokeStyle = rgb(hsl(270 - q * 270, .95, mix(.5, .66, P.day)), a * k * Math.sin((i + 1) / 10 * Math.PI)); c.lineWidth = Math.max(1, ry * .42); c.beginPath(); c.ellipse(x, y, Math.max(1, (r - 1.4 + i * .28) * rx), (r - 1.4 + i * .28) * ry, 0, Math.PI, TAU); c.stroke(); } for (let q = 0; q <= 18; q++) { const a = Math.PI + q / 18 * Math.PI, bx = x + Math.cos(a) * 42 * rx, by = y + Math.sin(a) * 42 * ry; if (by < hz) mark(liveHits, 'bow', bx - 1.5 * U, by - 2 * U, bx + 1.5 * U, by + 2 * U, 'sky'); } }
+}
+function lightning(c, P, dt) { // one soft flash at a time, never quicker than every sixth second
+  if (bolt && (bolt.t += dt) > .9) bolt = null;
+  if (wx.thunder > .3 && (boltT -= dt) < 0) { boltT = 6 + Math.random() * 16; const near = Math.random(); if (!calm) { bolt = { t: 0, x: .08 + Math.random() * .84, seed: Math.random() * 1e6 | 0, near }; } airEvent('thunder', .35 + near * .65, 1 + (1 - near) * 4); }
+  if (!bolt) return 0; const f = Math.exp(-bolt.t * 6) * clamp(bolt.t * 30) * mix(.45, 1, bolt.near), x = bolt.x * W, r = rng(bolt.seed), gq = c.createRadialGradient(x, hz * .25, 0, x, hz * .25, W * .6); c.globalCompositeOperation = 'lighter'; gq.addColorStop(0, `rgba(186,200,255,${f * .55})`); gq.addColorStop(1, 'rgba(140,160,230,0)'); c.fillStyle = gq; c.fillRect(0, 0, W, hz);
+  const branch = (x0, y0, y1, w) => { let X = x0, Y = y0; c.beginPath(); c.moveTo(X, Y); const side = []; while (Y < y1) { Y += (1.4 + r() * 2.6) * U; X += (r() - .5) * 4.2 * U; c.lineTo(X, Y); if (w > .3 && r() < .22) side.push([X, Y]); } c.strokeStyle = `rgba(232,238,255,${clamp(f * 1.5)})`; c.lineWidth = w * U; c.lineJoin = 'round'; c.stroke(); for (const s of side) branch(s[0], s[1], s[1] + (4 + r() * 8) * U, w * .45); }; if (bolt.near > .3) branch(x, hz * .06, hz * .92, .42); c.globalCompositeOperation = 'source-over'; return f;
+}
+// ---------------------------------------------------------------- sounds of the place, made here as they are needed. Off until someone turns them up
+let place = 0, bed = null, airT = 2, airLevel = 0, bellHour = -1, airSeen = new Set();
+const canSound = () => place > 0 && !document.hidden && !paused;
+function airOpen() { // water, wind, leaves and rain are one long noise through four filters
+  audio(); if (bed) return; const n = AC.sampleRate * 6, buf = AC.createBuffer(1, n, AC.sampleRate), v = buf.getChannelData(0); for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1;
+  const out = AC.createGain(), lim = AC.createDynamicsCompressor(), far = AC.createGain(), dl = AC.createDelay(1), fb = AC.createGain(), lp = AC.createBiquadFilter(); out.gain.value = 0; lim.threshold.value = -14; lim.ratio.value = 6;
+  far.gain.value = .3; dl.delayTime.value = .27; fb.gain.value = .34; lp.type = 'lowpass'; lp.frequency.value = 1300; far.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(out); out.connect(lim); lim.connect(AC.destination); // the echo from the other shore
+  bed = { out, far, buf, k: {} }; for (const [k, type, f, q] of [['water', 'lowpass', 430, .5], ['wind', 'bandpass', 340, .8], ['leaves', 'bandpass', 3300, .5], ['rain', 'highpass', 2300, .3]]) { const s = AC.createBufferSource(), b = AC.createBiquadFilter(), a = AC.createGain(); s.buffer = buf; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = 0; s.connect(b); b.connect(a); a.connect(out); s.start(0, Math.random() * 5); bed.k[k] = a; }
+}
+const voice = (t, len, v, up = .02) => { const a = AC.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + Math.min(up, len / 2)); a.gain.exponentialRampToValueAtTime(.0004, t + len); a.connect(bed.out); a.connect(bed.far); return a; };
+const note = (t, len, v, type, f, o = {}) => { const s = AC.createOscillator(); let a = voice(t, len, v, o.up); s.type = type; s.frequency.setValueAtTime(f[0], t); f.slice(1).forEach((q, i) => s.frequency.linearRampToValueAtTime(q, t + len * (i + 1) / (f.length - 1))); if (o.lp) { const b = AC.createBiquadFilter(); b.type = o.bp ? 'bandpass' : 'lowpass'; b.frequency.value = o.lp; b.Q.value = o.bp || .5; b.connect(a); a = b; } s.connect(a); s.start(t); s.stop(t + len + .05); };
+const puff = (t, len, v, type, f, q = 1, up) => { const s = AC.createBufferSource(), b = AC.createBiquadFilter(), a = voice(t, len, v, up); s.buffer = bed.buf; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b); b.connect(a); s.start(t, Math.random() * 3); s.stop(t + len + .05); };
+const R1 = (a, b) => a + Math.random() * (b - a), times = (n, f) => { for (let i = 0; i < n; i++) f(i); };
+const drone = (t, len, v, f, lp, type = 'sawtooth') => { for (const d of [1, 1.01]) note(t, len, v, type, [f * d, f * d * 1.04, f * d * .97], { lp, up: len * .45 }); };
+const AIR = {
+  blackbird: t => times(R1(5, 9) | 0, i => { const f = R1(1500, 2500); note(t + i * .3 + R1(0, .08), R1(.14, .3), .05, 'sine', [f, f * R1(.8, 1.25), f * R1(.85, 1.2)]); }),
+  tit: t => times(R1(3, 6) | 0, i => { note(t + i * .34, .13, .035, 'sine', [4100, 4050]); note(t + i * .34 + .16, .13, .035, 'sine', [3200, 3150]); }),
+  finch: t => { times(13, i => note(t + i * (.13 - i * .004), .08, .03, 'sine', [4600 - i * 150, 3700 - i * 140])); note(t + 1.35, .2, .04, 'sine', [2600, 3500, 2300]); },
+  cuckoo: t => times(R1(3, 7) | 0, i => { note(t + i * 1.15, .2, .06, 'sine', [690, 680]); note(t + i * 1.15 + .32, .3, .06, 'sine', [560, 545]); }),
+  crow: t => times(R1(2, 4) | 0, i => note(t + i * .55, .3, .05, 'sawtooth', [520, 560, 400], { lp: 1200, bp: 1.6 })),
+  gull: t => times(4, i => note(t + i * .36, .3, .025, 'triangle', [1150, 1650, 1050], { lp: 2600 })),
+  owl: t => { note(t, .8, .07, 'sine', [390, 400, 370], { up: .1 }); note(t + 2.4, .16, .05, 'sine', [390, 385]); times(9, i => note(t + 2.7 + i * .11, .13, .055, 'sine', [395 - i * 3, 380 - i * 3])); },
+  crane: t => times(3, i => note(t + i * .7, .5, .035, 'sawtooth', [640, 900, 820], { lp: 1500, bp: 2 })),
+  loon: t => note(t, 2.6, .05, 'sine', [520, 800, 860, 600], { up: .5 }),
+  honk: t => times(6, i => note(t + i * .3 + R1(0, .1), .17, .035, 'sawtooth', [430, 620, 420], { lp: 1300, bp: 1.8 })),
+  rooster: t => { for (const [o, l, f] of [[0, .16, [520, 700]], [.2, .16, [700, 760]], [.4, .3, [860, 940]], [.74, .8, [900, 780, 470]]]) note(t + o, l, .045, 'sawtooth', f, { lp: 1700, bp: 1.4 }); },
+  cricket: t => times(16, i => times(3, j => note(t + i * .34 + j * .035, .03, .008, 'sine', [5400, 5300]))),
+  howl: t => { note(t, 3.2, .06, 'triangle', [270, 480, 500, 350], { lp: 900, up: .6 }); note(t + 1.5, 3, .04, 'triangle', [310, 560, 540, 390], { lp: 900, up: .6 }); },
+  bark: t => times(R1(2, 5) | 0, i => note(t + i * .33, .14, .06, 'sawtooth', [330, 460, 260], { lp: 1000, bp: 1.2 })),
+  baa: t => times(9, i => note(t + i * .07, .085, .035, 'sawtooth', [330 + i % 2 * 24, 320], { lp: 1100, bp: 1.5 })),
+  moo: t => note(t, 1.5, .06, 'sawtooth', [130, 172, 165, 120], { lp: 460, up: .3 }),
+  cowbell: t => times(R1(2, 5) | 0, i => { const q = t + i * R1(.35, .7); note(q, .32, .02, 'triangle', [562, 560]); note(q, .24, .014, 'triangle', [845, 843]); }),
+  axe: t => times(5, i => { puff(t + i * 1.15, .09, .2, 'bandpass', 950, 1.4, .003); note(t + i * 1.15, .1, .09, 'sine', [170, 110], { up: .003 }); }),
+  knap: t => times(7, i => puff(t + i * R1(.4, .5), .045, .15, 'highpass', 3000, 1, .002)),
+  anvil: t => times(6, i => { for (const [f, v] of [[1870, .03], [3120, .02], [4760, .012]]) note(t + i * .62, .55, v * (i % 2 ? .5 : 1), 'sine', [f, f * .998], { up: .002 }); }),
+  hoof: t => times(14, i => note(t + i * .19 + (i % 2) * .06, .06, .07, 'sine', [210 - i % 2 * 40, 120], { up: .004 })),
+  drum: t => times(12, i => { if (i % 4 !== 3) { note(t + i * .3, .2, .1, 'sine', [105, 70], { up: .004 }); puff(t + i * .3, .07, .05, 'bandpass', 1500, 1, .003); } }),
+  whistle: t => { for (const f of [392, 494, 588]) note(t, 1.7, .03, 'triangle', [f * .96, f, f, f * .98], { up: .2 }); puff(t, 1.6, .02, 'highpass', 2500, 1, .2); },
+  motor: t => drone(t, 9, .045, 88, 380), propeller: t => drone(t, 12, .04, 105, 460), hum: t => drone(t, 9, .02, 190, 600, 'triangle'),
+  splash: t => { puff(t, .5, .09, 'bandpass', 900, .6, .02); puff(t + .7, .3, .04, 'bandpass', 1400, .8, .02); },
+  crackle: t => times(R1(3, 9) | 0, () => puff(t + R1(0, 1.6), .025, R1(.02, .09), 'highpass', 1700, 1, .002)),
+  creak: t => times(3, i => note(t + i * .5, .3, .06, 'sawtooth', [240, 300, 220], { lp: 1500, bp: 5 })),
+  calving: t => { puff(t, .3, .2, 'lowpass', 900, .5, .005); puff(t + .1, 4, .4, 'lowpass', 150, .5, .3); },
+  shell: t => { note(t, .35, .16, 'sine', [95, 42], { up: .004 }); puff(t, .5, .1, 'lowpass', 700, .5, .004); times(14, () => puff(t + R1(.3, 1.2), .03, .03, 'highpass', 3500, 1, .002)); },
+  thunder: t => { puff(t, 1.1, .5, 'lowpass', 420, .5, .03); puff(t + .35, 5.5, .8, 'lowpass', 125, .5, .5); times(4, i => puff(t + .8 + i * R1(.5, .9), 1.2, .35, 'lowpass', 190, .5, .2)); },
+  bell: t => { for (const [m, v, l] of [[.5, .03, 5], [1, .045, 4], [1.19, .024, 2.6], [1.5, .014, 2], [2, .024, 1.8], [2.7, .009, .9]]) note(t, l, v, 'sine', [311 * m, 311 * m], { up: .004 }); }
+};
+/** Plays one sound, when the sounds of the place are on. loud 0 to 1, after some seconds. */
+function airEvent(id, loud = 1, wait = 0) {
+  if (!bed || !canSound() || AC.state !== 'running') return; const all = bed.out, a = AC.createGain(), f = AC.createGain(); a.gain.value = f.gain.value = loud; a.connect(all); f.connect(bed.far); const keep = bed; bed = { ...keep, out: a, far: f }; try { AIR[id](AC.currentTime + .05 + wait); } finally { bed = keep; } setTimeout(() => { a.disconnect(); f.disconnect(); }, (wait + 16) * 1000);
+}
+const CALLS = { wolves: 'howl', wolf: 'howl', geese: 'honk', cranes: 'crane', owl: 'owl', rider: 'hoof', wagon: 'hoof', army: 'drum', moped: 'motor', tractor: 'motor', speed: 'motor', steamer: 'whistle', biplane: 'propeller', airship: 'propeller', foil: 'hum', drone: 'hum', skyship: 'hum', mower: 'hum', pike: 'splash', otter: 'splash', beaver: 'splash' };
+function airTick(dt, P, d, alt, h) {
+  if (!bed) return; if ((airLevel -= dt) < 0) { airLevel = .3; const t = AC.currentTime, m = season(d), set = (k, v) => bed.k[k].gain.setTargetAtTime(v, t, .8), gust = .75 + .25 * Math.sin(T * .31) * Math.sin(T * .13 + 1); bed.out.gain.setTargetAtTime(canSound() ? place * place * 1.6 : 0, t, .5);
+    set('water', (.075 + clamp(wx.wind / 14) * .09) * (.7 + .3 * Math.sin(T * 1.25)) * (1 - wx.ground * .5)); set('wind', clamp((wx.wind - 1.5) / 13) * .3 * gust); set('leaves', leaf(m) && AGES[h.i].trees > .1 ? clamp(wx.wind / 12) * .045 * gust : 0); set('rain', wx.rain * .11); }
+  if (!canSound()) return; for (const o of visitors) { const id = CALLS[o.v[0]]; if (id && !airSeen.has(o) && (o.k > .22 || o.t > 6)) { airSeen.add(o); airEvent(id, .8); } } if (airSeen.size > 40) airSeen.clear();
+  if (h.i >= AT.medieval && !histRun && !dayRun && d.getMinutes() === 0 && bellHour !== d.getHours() && d.getHours() > 7 && d.getHours() < 22) { bellHour = d.getHours(); times((bellHour + 11) % 12 + 1, i => airEvent('bell', .55, i * 2)); }
+  if ((airT -= dt * (histRun ? 1.8 : 1)) > 0) return; airT = R1(2.5, 9);
+  const m = season(d), i = h.i, id = AGES[i].id, hr = d.getHours(), l = [], add = (on, w, ...k) => { if (on) k.forEach(q => l.push([q, w])); }, day = alt > -4, dawn = alt > -5 && alt < 14, calmSky = wx.rain < .3 && wx.snow < .4 && wx.wind < 11, folk = !!AGES[i].wear, work = folk && day && hr > 6 && hr < 20;
+  add(id === 'ice', 3, 'calving', 'splash'); add(i <= AT.tundra && day, 2, 'gull', 'loon'); add(i >= AT.forest && day && calmSky && m > 2.4 && m < 6.7, dawn ? 5 : 2, 'blackbird', 'tit', 'finch'); add(i >= AT.forest && day && calmSky && m > 4.1 && m < 5.9, dawn ? 3 : 1.4, 'cuckoo'); add(i >= AT.forest && day && calmSky, m < 2.4 || m > 8 ? 3 : 1, 'crow'); add(i >= AT.forest && day && calmSky && (m < 2.4 || m > 6.7), 1, 'tit');
+  add(i >= AT.camp && m > 3 && m < 8, .7, 'loon', 'gull'); add(!day && calmSky && i >= AT.forest, 1.4, 'owl'); add(!day && calmSky && m > 6.6 && m < 9 && wx.wind < 6, 5, 'cricket'); add(i >= AT.camp && i <= AT.croft && !day, .4, 'howl'); add(wx.ground < .5, 1.2, 'splash');
+  add(work && i >= AT.camp && i <= AT.bronze, 2, 'knap'); add(work && i >= AT.camp && i <= AT.own, scene.build < 1 ? 7 : 1.4, 'axe'); add(work && scene.build < 1 && i > AT.own, 5, 'axe'); add(work && i >= AT.iron && i <= AT.farm, 1.6, 'anvil'); add(folk && i >= AT.camp, .8, 'bark'); add(day && i >= AT.farmers && i <= AT.fifties && wx.ground < .4, 1, 'moo'); add(day && i >= AT.late && i <= AT.farm && wx.ground < .4, 1.2, 'baa'); add(day && i >= AT.viking && i <= AT.fifties && wx.ground < .4, 1.6, 'cowbell'); add(dawn && hr < 11 && i >= AT.iron && i <= AT.fifties, 3, 'rooster'); add(i >= AT.croft && folk, .5, 'creak'); add(scene.fire > .4, 5, 'crackle');
+  let r = Math.random() * l.reduce((s, q) => s + q[1], 0); for (const q of l) if ((r -= q[1]) < 0) { airEvent(q[0], R1(.45, 1)); break; }
+}
+function setPlace(v) { place = clamp(+v || 0); if (place > 0) airOpen(); if (bed) airLevel = 0; }
 // ---------------------------------------------------------------- birds: a few by day, and any that something else calls out
 const birds = [];
 function bird(name, n = 1) { const dir = Math.random() < .5 ? 1 : -1, y = .2 + Math.random() * .3, v = .035 + Math.random() * .02; for (let i = 0; i < Math.min(15, n); i++) birds.push({ x: (dir > 0 ? -.05 : 1.05) - dir * (Math.ceil(i / 2) * .022), y: y + Math.ceil(i / 2) * .012 * (i % 2 ? 1 : -1), dir, v, p: Math.random() * TAU }); if (name) say(String(name).slice(0, 60)); }
@@ -847,10 +1073,10 @@ window.dager = {
   /** Sends for a visitor by name, such as 'moose' or 'longship'. */
   visit(id) { const d = when(); invite(id, { day: 1 }, d, chapter(d), 30); },
   /** Stops and starts the drawing, for a wallpaper nobody sees. */
-  pause(p) { paused = !!p; if (!p) { last = performance.now(); dirty = true; if (!real.ok || Date.now() - wxTime > 15 * 60000) getWeather(); } },
+  pause(p) { paused = !!p; if (bed) bed.out.gain.setTargetAtTime(canSound() ? place * place * 1.6 : 0, AC.currentTime, .15); if (!p) { last = performance.now(); dirty = true; if (!real.ok || Date.now() - wxTime > 15 * 60000) getWeather(); } },
   /** With ?still: true once the weather is in the picture, so it can be photographed. */
   ready: () => stillFrom >= 0 && frames > stillFrom + 4,
-  /** Takes over settings: { lat, lon, sens, wx, age, pace }. */
+  /** Takes over settings: { lat, lon, sens, wx, age, pace, days }. */
   set(c) { const moved = c.lat !== cfg.lat || c.lon !== cfg.lon; for (const k in cfg) if (k in c) cfg[k] = c[k]; dirty = true; if (moved) getWeather(); }
 };
 
@@ -865,10 +1091,12 @@ function frame(now) {
   mem.bend += (clamp((wx.wind - 5) / 8) - mem.bend) * dt / 40000;
   const P = palette(S.sun.alt, smooth(-4, -12, S.sun.alt) * smooth(0, 20, S.moon.alt) * S.lit * (1 - wx.cloud * .8));
   if (dirty || now - landT > (histRun ? 110 : dayRun || snd.sat > .05 ? 300 : 4000)) { drawLand(P, d, S.sun.alt, ch); landT = now; dirty = false; }
-  const [sx, sy, mx, my] = drawSky(P, S, d, T); turbines(sg, P, T, ch); sg.drawImage(land, 0, 0);
+  liveHits = []; wet = Math.max(wx.rain, wet - dt / (histRun ? 20 : 900)); lights += (auroraNow(ch) - lights) * Math.min(1, dt * .3);
+  const [sx, sy, mx, my] = drawSky(P, S, d, T), flash = lightning(sg, P, dt); turbines(sg, P, T, ch); sg.drawImage(land, 0, 0);
+  if (flash > .02) { sg.globalCompositeOperation = 'source-atop'; sg.fillStyle = `rgba(170,186,240,${flash * .2})`; sg.fillRect(0, hz * .5, W, hz * .5); sg.globalCompositeOperation = 'source-over'; }
   // smoke: all day from an open hearth, later when it's cold or the light is on
   const mo = season(d); if (mo < 4 || mo > 9 || scene.lit || ch.i < AT.red) for (const p of scene.smoke) smokeAt(sg, P, T, p[0], p[1], scene.lit || mo < 4 || mo > 9 ? 1 : .6);
-  visits(dt, P, d, ch, S.sun.alt); drawVisits(sg, ['sky', 'lake'], T, ch); drawLife(sg, P, d, T, S.sun.alt, ch); drawVisits(sg, ['land'], T, ch);
+  visits(dt, P, d, ch, S.sun.alt); drawVisits(sg, ['sky', 'lake'], T, ch); drawLife(sg, P, d, T, S.sun.alt, ch); lanterns(sg, P, T, ch, d); drawVisits(sg, ['land'], T, ch); airTick(dt, P, d, S.sun.alt, ch);
   if ((birdT -= dt) < 0) { birdT = 50 + Math.random() * 120; if (S.sun.alt > -2 && !wx.rain) bird('', mo > 2.5 && mo < 4.5 || mo > 8 && mo < 10 ? 5 + Math.random() * 8 : 1 + Math.random() * 3); }
   drawBirds(sg, P, dt, T);
   // mist over the water, moved by the bass
@@ -904,17 +1132,26 @@ function frame(now) {
 // ---------------------------------------------------------------- words and controls
 let infoT = 0, msgT, idleT;
 function info(d = when(), S = sky(d)) {
-  infoT = performance.now(); const p = n => String(n).padStart(2, '0'), a = S.sun.alt, moonTxt = ['new moon', 'waxing crescent', 'first quarter', 'waxing moon', 'full moon', 'waning moon', 'last quarter', 'waning crescent'][Math.round(S.age * 8) % 8];
+  infoT = performance.now(); const p = n => String(n).padStart(2, '0'), a = S.sun.alt, moonTxt = ['new moon', 'waxing crescent', 'first quarter', 'waxing moon', 'full moon', 'waning moon', 'last quarter', 'waning crescent'][Math.round(S.age * 8) % 8], ours = feast(d);
   const ch = chapter(d); $('age').textContent = `${AGES[ch.i].name}, ${yearText(ch)}`;
-  $('now').textContent = `${p(d.getHours())}:${p(d.getMinutes())}, ${a > 6 ? 'daylight' : a > -.8 ? 'low sun' : a > -6 ? 'dusk light' : a > -14 ? 'deep twilight' : 'night'}, ${moonTxt}`;
+  $('now').textContent = `${p(d.getHours())}:${p(d.getMinutes())}, ${a > 6 ? 'daylight' : a > -.8 ? 'low sun' : a > -6 ? 'dusk light' : a > -14 ? 'deep twilight' : 'night'}, ${moonTxt}${ours && ours.name ? `. Today: ${ours.name}` : ''}`;
   if (document.activeElement !== $('hour')) $('hour').value = d.getHours() * 60 + d.getMinutes();
   if (document.activeElement !== $('date')) $('date').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  $('wxinfo').textContent = cfg.wx !== 'auto' ? 'Weather is set by hand.' : real.ok ? `Outside now: ${Math.round(real.temp)} °C, wind ${Math.round(real.wind)} m/s, ${Math.round(real.cloud * 100)}% cloud.` : 'The real weather can’t be reached from here, so the sky is a calm one. Pick a weather above to try others.';
+  $('wxinfo').textContent = cfg.wx !== 'auto' ? 'Weather is set by hand.' : real.ok ? `Outside now: ${Math.round(real.temp)} °C, wind ${Math.round(real.wind)} m/s, ${Math.round(real.cloud * 100)}% cloud.${space.kp !== null ? ` Northern lights: Kp ${Math.round(space.kp * 10) / 10} of 9${auroraNow(chapter(d)) > .3 ? ', worth looking up' : ''}.` : ''}` : 'The real weather can’t be reached from here, so the sky is a calm one. Pick a weather above to try others.';
 }
 function say(t) { $('msg').textContent = t; $('msg').classList.add('show'); clearTimeout(msgT); msgT = setTimeout(() => $('msg').classList.remove('show'), 4500); }
 const wall = Q.has('wallpaper') || 'wallpaper' in document.documentElement.dataset;
 function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if ($('set').hidden && $('about').hidden) document.body.classList.add('idle'); }, 5000); }
 if (wall) document.body.classList.add('idle'); else { for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); wake(); }
+// tap something to see what it is
+let tipT; const tip = $('tip'), under = e => { const r = cv.getBoundingClientRect(); return whatIs((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); };
+if (!wall) {
+  cv.addEventListener('click', e => {
+    const w = under(e); clearTimeout(tipT); tip.classList.toggle('show', !!w); if (!w) return; const [a, b] = w.split('|'); tip.firstChild.textContent = a; tip.lastChild.textContent = b;
+    const q = tip.getBoundingClientRect(), x = clamp(e.clientX - q.width / 2, 12, innerWidth - q.width - 12), y = e.clientY - q.height - 22; tip.style.left = x + 'px'; tip.style.top = (y < 8 ? e.clientY + 24 : y) + 'px'; tipT = setTimeout(() => tip.classList.remove('show'), 6000);
+  });
+  let moveT = 0; cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || performance.now() - moveT < 90) return; moveT = performance.now(); cv.style.cursor = under(e) ? 'pointer' : ''; });
+}
 const tog = (k, f) => $(k).onclick = () => snd.on === k ? off() : f();
 tog('mic', useMic); tog('pc', usePc); tog('tune', useTune); tog('file', () => $('pick').click());
 $('pick').onchange = e => { if (e.target.files[0]) useFile(e.target.files[0]); e.target.value = ''; };
@@ -947,12 +1184,29 @@ let wxLater;
 window.livelyPropertyListener = (name, v) => {
   if (name === 'lat' || name === 'lon') { const n = parseFloat(String(v).replace(',', '.')); if (!isFinite(n)) return; cfg[name] = $(name).value = clamp(n, +$(name).min, +$(name).max); clearTimeout(wxLater); wxLater = setTimeout(getWeather, 1500); }
   else if (name === 'sens') $('sens').value = cfg.sens = clamp(+v / 100, 0, 2);
-  else if (name === 'weather') $('wx').value = cfg.wx = ['auto', 'clear', 'cloud', 'rain', 'snow', 'fog'][+v] || 'auto';
+  else if (name === 'place') { placeWant = clamp(+v / 100); setPlace(placeWant); }
+  else if (name === 'days') cfg.days = String(v);
+  else if (name === 'weather') $('wx').value = cfg.wx = ['auto', 'clear', 'cloud', 'rain', 'snow', 'fog', 'showers', 'thunder'][+v] || 'auto';
   else if (name === 'age') { cfg.age = v > 0 && AGES[v - 1] ? AGES[v - 1].id : 'auto'; showAge(); }
   else if (name === 'pace') { cfg.pace = PACES[+v] || 'month'; showAge(); }
   else return;
   dirty = true;
 };
+// sounds of the place. Browsers only allow sound after a tap, so a saved level waits for the first one. The Android wallpaper stays silent
+let placeWant = Q.has('sounds') ? clamp(+Q.get('sounds') || .5) : wall ? 0 : +store('place') || 0; $('place').value = placeWant;
+$('place').oninput = e => { placeWant = +e.target.value; store('place', placeWant); setPlace(placeWant); };
+if (placeWant > 0) { if (wall) setPlace(placeWant); else for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (!bed) setPlace(placeWant); }, { once: true }); }
+document.addEventListener('visibilitychange', () => { if (bed) bed.out.gain.setTargetAtTime(canSound() ? place * place * 1.6 : 0, AC.currentTime, .15); });
+// your own dates
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], MLEN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; let dayList = readDays(cfg.days);
+const keepDays = () => { cfg.days = writeDays(dayList); saveCfg(); dirty = true; };
+function showDays() {
+  const box = $('days'); box.textContent = ''; dayList.forEach((q, n) => {
+    const row = document.createElement('div'), el = (tag, o) => Object.assign(document.createElement(tag), o); row.className = 'dayrow';
+    const day = el('input', { type: 'number', min: 1, max: 31, value: q.d, ariaLabel: 'Day' }), mon = el('select', { ariaLabel: 'Month' }), name = el('input', { type: 'text', maxLength: 40, value: q.name, placeholder: 'Name', ariaLabel: 'Name' }), x = el('button', { textContent: '×', ariaLabel: 'Remove this date' }), lab = el('label', {}), boom = el('input', { type: 'checkbox', checked: q.boom });
+    MONTHS.forEach((m, i) => mon.add(new Option(m, i + 1))); mon.value = q.m; lab.append(boom, 'Fireworks after dark'); const put = () => { q.m = +mon.value; q.d = clamp(Math.round(+day.value) || 1, 1, MLEN[q.m - 1]); day.value = q.d; q.name = name.value; q.boom = boom.checked; keepDays(); }; for (const e of [day, mon, name, boom]) e.onchange = put; x.onclick = () => { dayList.splice(n, 1); keepDays(); showDays(); }; row.append(day, mon, name, x, lab); box.append(row); });
+}
+$('addday').onclick = () => { const d = when(); dayList.push({ m: d.getMonth() + 1, d: d.getDate(), name: '', boom: false }); keepDays(); showDays(); $('days').lastChild.querySelector('input').focus(); }; showDays();
 if (Q.has('at')) { const t = new Date(Q.get('at')); if (!isNaN(t)) shift = t - Date.now(); }
 addEventListener('resize', size); addEventListener('pagehide', () => { mem.t = Date.now(); store('mem', mem); });
 let lock; const awake = () => { if (!document.hidden && (!wall || Q.has('awake'))) navigator.wakeLock?.request('screen').then(l => lock = l, () => {}); }; document.addEventListener('visibilitychange', awake); awake();
