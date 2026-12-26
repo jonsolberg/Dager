@@ -1,8 +1,10 @@
 {
-  "age": {"type": "dropdown", "text": "Age", "value": 0, "items": ["Changes by itself", "The ice melts", "Reindeer hunters", "Forest", "Hunters’ camp", "Stone Age hut", "The first farmers", "Late Stone Age farm", "Bronze Age", "Iron Age", "The great hall", "Viking Age", "Middle Ages", "After the Black Death", "Turf-roofed croft", "The long cottage", "Red cottage", "West Swedish farmhouse", "A home of one’s own", "White modernism", "The fifties", "The villa years", "The nineties", "Today"]},
-  "pace": {"type": "dropdown", "text": "From the ice to today in", "value": 2, "items": ["A day", "A week", "A month", "A year"]},
+  "age": {"type": "dropdown", "text": "Age", "value": 0, "items": ["Changes by itself", "The ice melts", "Reindeer hunters", "Forest", "Hunters’ camp", "Stone Age hut", "The first farmers", "Late Stone Age farm", "Bronze Age", "Iron Age", "The great hall", "Viking Age", "Middle Ages", "After the Black Death", "Turf-roofed croft", "The long cottage", "Red cottage", "West Swedish farmhouse", "A home of one’s own", "White modernism", "The fifties", "The villa years", "The nineties", "Today", "The warm years (a guess)", "The quiet shore (a guess)"]},
+  "pace": {"type": "dropdown", "text": "The whole history in", "value": 2, "items": ["A day", "A week", "A month", "A year"]},
   "lat": {"type": "textbox", "text": "Latitude", "value": "57.7"},
   "lon": {"type": "textbox", "text": "Longitude", "value": "12.0"},
-  "weather": {"type": "dropdown", "text": "Weather", "value": 0, "items": ["Real weather", "Clear", "Cloudy", "Rain", "Snow", "Fog"]},
-  "sens": {"type": "slider", "text": "How strongly it answers sound (%)", "min": 0, "max": 200, "step": 5, "value": 100}
+  "weather": {"type": "dropdown", "text": "Weather", "value": 0, "items": ["Real weather", "Clear", "Cloudy", "Rain", "Snow", "Fog", "Sun and showers", "Thunder"]},
+  "sens": {"type": "slider", "text": "How strongly it answers sound (%)", "min": 0, "max": 200, "step": 5, "value": 100},
+  "place": {"type": "slider", "text": "Sounds of the place (%)", "min": 0, "max": 100, "step": 5, "value": 0},
+  "days": {"type": "textbox", "text": "Your own dates, such as 06-12 Anna; 12-31 New Year! (month-day, ! gives fireworks)", "value": ""}
 }
