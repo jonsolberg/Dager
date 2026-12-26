@@ -1,6 +1,6 @@
 {
-  "age": {"type": "dropdown", "text": "Age", "value": 0, "items": ["Changes by itself", "Forest", "Hunters’ camp", "Stone Age hut", "The first farmers", "Bronze Age", "Iron Age", "Viking Age", "Middle Ages", "Turf-roofed croft", "Red cottage", "A home of one’s own", "The villa years", "Today"]},
-  "pace": {"type": "dropdown", "text": "From forest to today in", "value": 2, "items": ["A day", "A week", "A month", "A year"]},
+  "age": {"type": "dropdown", "text": "Age", "value": 0, "items": ["Changes by itself", "The ice melts", "Reindeer hunters", "Forest", "Hunters’ camp", "Stone Age hut", "The first farmers", "Late Stone Age farm", "Bronze Age", "Iron Age", "The great hall", "Viking Age", "Middle Ages", "After the Black Death", "Turf-roofed croft", "The long cottage", "Red cottage", "West Swedish farmhouse", "A home of one’s own", "White modernism", "The fifties", "The villa years", "The nineties", "Today"]},
+  "pace": {"type": "dropdown", "text": "From the ice to today in", "value": 2, "items": ["A day", "A week", "A month", "A year"]},
   "lat": {"type": "textbox", "text": "Latitude", "value": "57.7"},
   "lon": {"type": "textbox", "text": "Longitude", "value": "12.0"},
   "weather": {"type": "dropdown", "text": "Weather", "value": 0, "items": ["Real weather", "Clear", "Cloudy", "Rain", "Snow", "Fog"]},

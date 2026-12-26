@@ -1,8 +1,8 @@
 # Dager
 
-A living picture for your screen: a lake under the real sun, moon and weather, where people settle and change the land over 11,600 years. It listens to music, and the water, lights and colours answer.
+A living picture for your screen: a lake under the real sun, moon and weather, where people settle and change the land over 16,500 years. It listens to music, and the water, lights and colours answer.
 
-![Six of the thirteen ages: Stone Age hut, Bronze Age longhouse, Viking hall, turf-roofed croft, red cottage and a house of today](docs/ages.webp)
+![Six of the 23 ages: melting ice, a Stone Age hut, an Iron Age hall, a farm abandoned after the Black Death, a farmhouse and a white modernist house](docs/ages.webp)
 ![Dager at sunset](docs/sunset.webp)
 ![Dager on a winter night, with music](docs/night.webp)
 
@@ -11,15 +11,15 @@ A living picture for your screen: a lake under the real sun, moon and weather, w
 **[Open Dager](https://jonsolberg.github.io/Dager/)** in Chrome, Edge or Firefox, on a computer or phone. Or download [`index.html`](index.html) and open it from disk.
 
 - **Sound:** microphone, computer sound, a music file or the built-in tune. Sound is only measured, never recorded or sent.
-- **Watch the history** runs all thirteen ages in four minutes.
+- **Watch the history** runs all 23 ages in six minutes.
 - **Watch a day** runs 24 hours in a minute.
 - **Settings:** age, pace, place, date, time and weather.
 
 ## The ages
 
-It starts as an empty forest. Someone fells a few trees, lights a fire and puts up a tent, and it goes on from there to a house with solar panels. The change is slow: a month from forest to today, starting over on the 1st. Choose a day, a week or a year instead, or stay in one age.
+It starts with the ice drawing back. Reindeer hunters pass over the bare land, the forest grows, and someone fells a few trees, lights a fire and puts up a tent. It goes on from there to a house with solar panels. The change is slow: a month from the ice to today, starting over on the 1st. Choose a day, a week or a year instead, or stay in one age.
 
-The buildings follow what has been found in western Sweden: skin tents, sunken huts, two- and three-aisled longhouses, a bowed Viking hall, log houses with turf roofs, the red cottage, a 1930s home, a 1970s villa. The forest follows too: birch and pine first, then oak and lime, and spruce only in the last thousand years. Details are simplified, and what stood above ground in the oldest houses is always a reconstruction.
+The buildings follow what has been found in western Sweden: skin tents, sunken huts, longhouses for nearly five thousand years, log houses with turf roofs, the red cottage, the west Swedish double house and the homes of the 20th century. After the Black Death the farm lies empty and the forest comes back. The trees follow too: birch and pine first, then oak and lime, and spruce only in the last thousand years. Details are simplified, and what stood above ground in the oldest houses is always a reconstruction.
 
 ## Windows wallpaper
 
@@ -58,7 +58,7 @@ Add options to the address for a wall screen or another wallpaper app:
 - `mic` starts the microphone
 - `lat` and `lon` set the place
 - `weather` is `auto`, `clear`, `cloud`, `rain`, `snow` or `fog`
-- `age` is `auto`, `forest`, `camp`, `hut`, `farmers`, `bronze`, `iron`, `viking`, `medieval`, `croft`, `red`, `own`, `villa` or `today`
+- `age` is `auto`, `ice`, `tundra`, `forest`, `camp`, `hut`, `farmers`, `late`, `bronze`, `iron`, `hall`, `viking`, `medieval`, `plague`, `croft`, `long`, `red`, `farm`, `own`, `funkis`, `fifties`, `villa`, `nineties` or `today`
 - `pace` is `day`, `week`, `month` or `year`
 
 ## Credits
