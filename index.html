@@ -26,23 +26,25 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-rad
 button:hover{background:#26374a}
 button.on{background:#a8322a}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
-#set{position:fixed;right:max(12px,2vw);bottom:78px;width:min(350px,calc(100vw - 24px));max-height:calc(100% - 100px);overflow:auto;background:var(--panel);padding:16px 18px 18px;border-radius:4px}
-#set[hidden]{display:none}
+#set,#about{position:fixed;right:max(12px,2vw);bottom:78px;width:min(350px,calc(100vw - 24px));max-height:calc(100% - 100px);overflow:auto;background:var(--panel);padding:16px 18px 18px;border-radius:4px}
+#set[hidden],#about[hidden]{display:none}
+.link{background:none;padding:0 12px 0 0;text-decoration:underline;text-underline-offset:3px;text-shadow:inherit}.link:hover{background:none;color:#ffd98a}
+#about h2{font-size:22px;font-weight:500;line-height:1.2;margin:0}#about ul{list-style:none;margin:8px 0 0;padding:0}#about li a{display:inline-flex;align-items:center;min-height:44px}
 label{display:block;margin:12px 0 4px}
 label:first-child{margin-top:0}
 input,select{font:inherit;width:100%;min-height:44px;color:var(--ink);background:#1d2a3a;border:0;border-radius:3px;padding:0 10px}
 input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#set p{font-size:14px;margin:12px 0 0;color:#c9d2da}
-#set a{color:#ffd98a}
+#set p,#about p{font-size:14px;margin:12px 0 0;color:#c9d2da}
+#set a,#about a{color:#ffd98a}
 #msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--panel);padding:10px 16px;border-radius:4px;max-width:calc(100vw - 32px);opacity:0;transition:opacity .5s;pointer-events:none}
 #msg.show{opacity:1}
-@media(max-width:700px){nav{gap:6px}button{padding:0 12px}.open nav button:not(#more){display:none}}
+@media(max-width:700px),(max-height:500px){nav{gap:6px}button{padding:0 12px}.open nav button:not(#more){display:none}}
 </style>
 </head>
 <body>
 <canvas id="c" role="img" aria-label="A lake with people living beside it, lit by the real sun and moon"></canvas>
-<header class="ui"><h1>Dager</h1><p id="age"></p><p id="now"></p></header>
+<header class="ui"><h1>Dager</h1><p id="age"></p><p id="now"></p><p><button id="aboutbtn" class="link" aria-expanded="false">About</button></p></header>
 <nav class="ui">
   <button id="mic">Microphone</button>
   <button id="pc">Computer sound</button>
@@ -78,11 +80,23 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
   <p id="wxinfo"></p>
   <p>Sound is only measured, never recorded or sent. The place goes to Open-Meteo to get the weather. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
 </section>
+<section id="about" class="ui" aria-labelledby="abouth" hidden>
+  <h2 id="abouth">Dager <span id="version"></span></h2>
+  <p>A lake where people settle and change the land over 16,500 years, under the real sun, moon and weather.</p>
+  <ul>
+    <li><a href="https://github.com/jonsolberg/Dager" target="_blank" rel="noopener">Dager on GitHub</a></li>
+    <li><a href="https://ko-fi.com/jonsolberg" target="_blank" rel="noopener">Support me</a></li>
+    <li><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">License: GPL v3 or later</a></li>
+  </ul>
+  <p>© 2026 Jon Solberg. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+  <button id="aboutx" style="width:100%;margin-top:14px;background:#26374a">Close</button>
+</section>
 <input id="pick" type="file" accept="audio/*" hidden>
 <div id="msg" role="status"></div>
 <script>
 {
 'use strict';
+const VERSION = '1.4.1'; // the same as versionName in android/app/build.gradle.kts, which checks it
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -899,7 +913,7 @@ function info(d = when(), S = sky(d)) {
 }
 function say(t) { $('msg').textContent = t; $('msg').classList.add('show'); clearTimeout(msgT); msgT = setTimeout(() => $('msg').classList.remove('show'), 4500); }
 const wall = Q.has('wallpaper') || 'wallpaper' in document.documentElement.dataset;
-function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if ($('set').hidden) document.body.classList.add('idle'); }, 5000); }
+function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if ($('set').hidden && $('about').hidden) document.body.classList.add('idle'); }, 5000); }
 if (wall) document.body.classList.add('idle'); else { for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); wake(); }
 const tog = (k, f) => $(k).onclick = () => snd.on === k ? off() : f();
 tog('mic', useMic); tog('pc', usePc); tog('tune', useTune); tog('file', () => $('pick').click());
@@ -912,7 +926,15 @@ const showAge = () => { $('agesel').value = AGES.some(a => a.id === cfg.age) ? c
 for (const [el, k] of [['agesel', 'age'], ['pace', 'pace']]) $(el).onchange = e => { cfg[k] = e.target.value; endHistory(); saveCfg(); showAge(); info(); }; showAge();
 $('day').onclick = () => { endHistory(); if (dayRun) { dayRun = null; shift = 0; } else dayRun = { from: +when(), t0: performance.now() }; dirty = true; $('day').classList.toggle('on', !!dayRun); };
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => say('Full screen isn’t available here.'));
-$('more').onclick = () => { $('set').hidden = !$('set').hidden; $('more').setAttribute('aria-expanded', !$('set').hidden); document.body.classList.toggle('open', !$('set').hidden); wake(); };
+const panel = (id, open) => { // Settings and About share the same corner, so only one is open
+  for (const [p, b] of [['set', 'more'], ['about', 'aboutbtn']]) { const on = p === id && open; $(p).hidden = !on; $(b).setAttribute('aria-expanded', on); }
+  document.body.classList.toggle('open', open); wake();
+};
+$('version').textContent = VERSION;
+$('more').onclick = () => panel('set', $('set').hidden);
+$('aboutbtn').onclick = () => panel('about', $('about').hidden);
+$('aboutx').onclick = () => { panel('about', false); $('aboutbtn').focus(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') panel('set', false); });
 function goTo() { const m = +$('hour').value, v = $('date').value.split('-').map(Number); if (v.length < 3 || !v[0]) return; dayRun = null; endHistory(); $('day').classList.remove('on'); shift = new Date(v[0], v[1] - 1, v[2], m / 60 | 0, m % 60) - Date.now(); dirty = true; }
 $('hour').oninput = goTo; $('date').onchange = goTo;
 $('here').onclick = () => { const no = () => say('Your position isn’t available here. Type it in instead.'); if (!navigator.geolocation) return no(); navigator.geolocation.getCurrentPosition(p => { cfg.lat = $('lat').value = Math.round(p.coords.latitude * 10) / 10; cfg.lon = $('lon').value = Math.round(p.coords.longitude * 10) / 10; saveCfg(); dirty = true; getWeather(); say('Place set.'); }, no, { timeout: 20000, maximumAge: 36e5 }); };
