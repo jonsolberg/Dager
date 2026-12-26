@@ -19,6 +19,8 @@ A living picture for your screen: a lake under the real sun, moon and weather, w
 
 It starts with the ice drawing back. Reindeer hunters pass over the bare land, the forest grows, and someone fells a few trees, lights a fire and puts up a tent. It goes on from there to a house with solar panels. The change is slow: a month from the ice to today, starting over on the 1st. Choose a day, a week or a year instead, or stay in one age.
 
+No two runs are alike. Chance decides the colours, trees, animals and stones, which small things stand around the house, and who comes by: a moose, a longship, a steamer or a robot mower. Some things only turn up at midsummer, at Christmas or in snow.
+
 The buildings follow what has been found in western Sweden: skin tents, sunken huts, longhouses for nearly five thousand years, log houses with turf roofs, the red cottage, the west Swedish double house and the homes of the 20th century. After the Black Death the farm lies empty and the forest comes back. The trees follow too: birch and pine first, then oak and lime, and spruce only in the last thousand years. Details are simplified, and what stood above ground in the oldest houses is always a reconstruction.
 
 ## Windows wallpaper
@@ -60,6 +62,7 @@ Add options to the address for a wall screen or another wallpaper app:
 - `weather` is `auto`, `clear`, `cloud`, `rain`, `snow` or `fog`
 - `age` is `auto`, `ice`, `tundra`, `forest`, `camp`, `hut`, `farmers`, `late`, `bronze`, `iron`, `hall`, `viking`, `medieval`, `plague`, `croft`, `long`, `red`, `farm`, `own`, `funkis`, `fifties`, `villa`, `nineties` or `today`
 - `pace` is `day`, `week`, `month` or `year`
+- `seed` is a number, to see the same run again
 
 ## Credits
 
