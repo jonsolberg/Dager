@@ -13,8 +13,8 @@ android {
         applicationId = "se.jonsolberg.dager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "1.4.1"
     }
 
     signingConfigs {
@@ -49,5 +49,8 @@ android {
 val copyWeb = tasks.register<Copy>("copyWeb") {
     from(rootProject.file("../index.html"))
     into(layout.buildDirectory.dir("web"))
+    val version = android.defaultConfig.versionName
+    val page = rootProject.file("../index.html")
+    doFirst { check("const VERSION = '$version'" in page.readText()) { "index.html must have the same version as the app: $version" } }
 }
 tasks.named("preBuild") { dependsOn(copyWeb) }
