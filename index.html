@@ -85,16 +85,17 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
   <input id="sens" type="range" min="0" max="2" step="0.05">
   <label for="place">Sounds of the place</label>
   <input id="place" type="range" min="0" max="1" step="0.05" value="0">
-  <label id="dayslab">Your own dates</label>
+  <label id="dayslab">Birthdays and special days</label>
+  <p style="margin:0 0 6px">The house gets party lanterns on these days, every year. Fireworks are optional.</p>
   <div id="days" role="group" aria-labelledby="dayslab"></div>
-  <button id="addday" style="width:100%;margin-top:6px;background:#26374a">Add a date</button>
+  <button id="addday" style="width:100%;margin-top:6px;background:#26374a">Add a day</button>
   <button id="live" style="width:100%;margin-top:8px;background:#26374a">Back to now</button>
   <p>Sound is only measured, never recorded or sent. Your dates stay on this device. The place goes to Open-Meteo to get the weather. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
 </section>
 <dialog id="pcask" aria-labelledby="pch">
-  <h2 id="pch">Computer sound</h2>
-  <p>Your browser will now ask to share your screen. That is the only way it lets a web page hear what the computer plays.</p>
-  <p>Dager uses only the sound. It never looks at, saves or sends the picture. Turn on “Also share audio” in the box that opens.</p>
+  <h2 id="pch">Let the picture move to your music</h2>
+  <p>Dager can react to music playing in another tab, such as YouTube or Spotify. To hear it, the browser has to call it “sharing your screen”, but nothing is shown or sent to anyone.</p>
+  <p>In the box that opens, pick the tab that plays the music and turn on “Also share audio”. This needs Chrome or Edge. Firefox can’t share sound, so use the microphone there.</p>
   <div><button id="pcno">Cancel</button><button id="pcyes">Continue</button></div>
 </dialog>
 <section id="about" class="ui" aria-labelledby="abouth" hidden>
@@ -115,7 +116,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 <script>
 {
 'use strict';
-const VERSION = '1.5.2';
+const VERSION = '1.5.3';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -201,7 +202,7 @@ async function usePc() {
   audio();
   try {
     const s = await navigator.mediaDevices.getDisplayMedia({ video: true, systemAudio: 'include', audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    if (!s.getAudioTracks().length) { endStream(s)(); say('No sound was shared. Tick “Also share audio” in the box.'); return; }
+    if (!s.getAudioTracks().length) { endStream(s)(); say(/Firefox/.test(navigator.userAgent) ? 'Firefox can’t share sound. Use Chrome or Edge, or the microphone.' : 'No sound was shared. Pick the tab that plays the music and turn on “Also share audio”.'); return; }
     s.getAudioTracks()[0].onended = off;
     listen(AC.createMediaStreamSource(s), 'pc', endStream(s));
   } catch (e) { if (e.name !== 'NotAllowedError' || self !== top) say('Computer sound isn’t available here. Use the microphone or a file.'); }
@@ -1215,7 +1216,7 @@ const keepDays = () => { cfg.days = writeDays(dayList); saveCfg(); dirty = true;
 function showDays() {
   const box = $('days'); box.textContent = ''; dayList.forEach((q, n) => {
     const row = document.createElement('div'), el = (tag, o) => Object.assign(document.createElement(tag), o); row.className = 'dayrow';
-    const day = el('input', { type: 'number', min: 1, max: 31, value: q.d, ariaLabel: 'Day' }), mon = el('select', { ariaLabel: 'Month' }), name = el('input', { type: 'text', maxLength: 40, value: q.name, placeholder: 'e.g. Anna', title: 'Whose day or what day it is, such as a birthday. It is shown under the clock.', ariaLabel: 'Whose day or what day it is' }), x = el('button', { textContent: '×', ariaLabel: 'Remove this date' }), lab = el('label', {}), boom = el('input', { type: 'checkbox', checked: q.boom });
+    const day = el('input', { type: 'number', min: 1, max: 31, value: q.d, ariaLabel: 'Day' }), mon = el('select', { ariaLabel: 'Month' }), name = el('input', { type: 'text', maxLength: 40, value: q.name, placeholder: 'What day?', title: 'Such as Mum’s birthday. It is shown under the clock on that day.', ariaLabel: 'What day it is' }), x = el('button', { textContent: '×', ariaLabel: 'Remove this date' }), lab = el('label', {}), boom = el('input', { type: 'checkbox', checked: q.boom });
     MONTHS.forEach((m, i) => mon.add(new Option(m, i + 1))); mon.value = q.m; lab.append(boom, 'Fireworks after dark'); const put = () => { q.m = +mon.value; q.d = clamp(Math.round(+day.value) || 1, 1, MLEN[q.m - 1]); day.value = q.d; q.name = name.value; q.boom = boom.checked; keepDays(); }; for (const e of [day, mon, name, boom]) e.onchange = put; x.onclick = () => { dayList.splice(n, 1); keepDays(); showDays(); }; row.append(day, mon, name, x, lab); box.append(row); });
 }
 $('addday').onclick = () => { const d = when(); dayList.push({ m: d.getMonth() + 1, d: d.getDate(), name: '', boom: false }); keepDays(); showDays(); $('days').lastChild.querySelector('input').focus(); }; showDays();

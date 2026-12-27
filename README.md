@@ -13,8 +13,8 @@ A living picture for your screen: a lake under the real sun, moon and weather, w
 - **Watch the history** runs all 25 ages in about six minutes. **Watch a day** runs 24 hours in one.
 - **Tap** something in the picture to see what it is.
 - **Sound:** it can listen to the microphone, the computer, a music file or its own tune. Sound is only measured, never recorded or sent.
-- **Computer sound** makes the browser ask to share your screen. Browsers offer no other way to hear the computer. Dager uses only the sound, not the picture.
-- **Settings:** age, pace, place, time and weather, sounds of the place, and your own dates with lanterns and fireworks.
+- **Computer sound** makes the picture move to music playing in another tab, such as YouTube or Spotify. The browser calls this sharing your screen, but nothing is shown or sent to anyone. Pick the tab with the music and turn on “Also share audio”. Needs Chrome or Edge.
+- **Settings:** age, pace, place, time and weather, sounds of the place, and birthdays and other special days, when the house gets lanterns and, if you like, fireworks.
 
 ## What you see
 
@@ -31,7 +31,7 @@ The buildings follow what has been found in western Sweden. Details are simplifi
 1. Install [Lively Wallpaper](https://github.com/rocksdanister/lively) (free).
 2. Download [Dager-Lively.zip](https://jonsolberg.github.io/Dager/Dager-Lively.zip) and drag it into Lively's window. Don't unzip it.
 3. Click Dager in the library to set it as the background.
-4. Open **Customise** on the wallpaper to choose the age and pace, and to set your latitude and longitude, the weather, your own dates, the sounds of the place and how strongly it answers sound.
+4. Open **Customise** on the wallpaper to choose the age and pace, and to set your latitude and longitude, the weather, birthdays and special days, the sounds of the place and how strongly it answers sound.
 
 It follows whatever the PC plays; no microphone is needed.
 
@@ -63,7 +63,7 @@ Add options to the address for a wall screen or another wallpaper app:
 - `pace` is `day`, `week`, `month` or `year`
 - `seed` is a number, to see the same run again
 - `sounds` turns on the sounds of the place, from `0` to `1`
-- `days` is your own dates, such as `06-12 Anna; 12-31 New Year!`, where `!` gives fireworks
+- `days` is birthdays and special days, such as `06-12 Mum’s birthday; 12-31 New Year!`, where `!` gives fireworks
 
 ## Credits
 
