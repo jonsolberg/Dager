@@ -44,6 +44,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 #tip{position:fixed;left:0;top:0;width:max-content;max-width:min(270px,calc(100vw - 24px));background:var(--panel);padding:9px 13px 10px;border-radius:4px;border-left:3px solid #a8322a;opacity:0;transition:opacity .25s;pointer-events:none}#tip.show{opacity:1}#tip b,#tip span{display:block}#tip b{font-weight:500;font-size:17px}#tip span{font-size:15px;color:#c9d2da}
 .dayrow{display:grid;grid-template-columns:62px 82px 1fr 44px;gap:6px;margin-bottom:6px}.dayrow button{padding:0;background:#26374a}.dayrow label{grid-column:1/4;margin:0;display:flex;align-items:center;gap:8px;min-height:32px;font-size:15px}.dayrow input[type=checkbox]{width:20px;min-height:20px;accent-color:#ffd98a}
 @media(pointer:fine){#set label{margin-top:8px}#set label:first-child{margin-top:0}#set .dayrow label{margin:0}#set input,#set select,#set button{min-height:34px}#set input[type=range]{min-height:24px}#set .dayrow input[type=checkbox]{min-height:20px}#set .two{margin-top:8px}#set p{margin-top:8px}}
+@media(min-width:760px){#set:not([hidden]){width:680px;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}#set{padding:14px 18px}}
 @media(max-width:700px),(max-height:500px){nav{gap:6px}button{padding:0 12px}.open nav button:not(#more){display:none}}
 </style>
 </head>
@@ -61,6 +62,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
   <button id="more" aria-expanded="false">Settings</button>
 </nav>
 <section id="set" class="ui" hidden>
+<div>
   <label for="agesel">Age</label>
   <select id="agesel"><option value="auto">Changes by itself</option></select>
   <div id="pacebox"><label for="pace">The whole history in</label>
@@ -81,6 +83,8 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
     <div><label for="lon">Longitude</label><input id="lon" type="number" min="-180" max="180" step="0.1"></div>
   </div>
   <button id="here" style="width:100%;margin-top:10px;background:#26374a">Use my position</button>
+</div>
+<div>
   <label for="sens">How strongly it answers sound</label>
   <input id="sens" type="range" min="0" max="2" step="0.05">
   <label for="place">Sounds of the place</label>
@@ -91,6 +95,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
   <button id="addday" style="width:100%;margin-top:6px;background:#26374a">Add a day</button>
   <button id="live" style="width:100%;margin-top:8px;background:#26374a">Back to now</button>
   <p>Sound is only measured, never recorded or sent. Your dates stay on this device. The place goes to Open-Meteo to get the weather. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+</div>
 </section>
 <dialog id="pcask" aria-labelledby="pch">
   <h2 id="pch">Let the picture move to your music</h2>
@@ -116,7 +121,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 <script>
 {
 'use strict';
-const VERSION = '1.5.3';
+const VERSION = '1.5.4';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
