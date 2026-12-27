@@ -18,7 +18,7 @@ A living picture for your screen: a lake under the real sun, moon and weather, w
 
 ## What you see
 
-- **25 ages**, from the ice drawing back to two guesses about the future. It starts with the ice the first time you open Dager, and goes on even while Dager is closed. The whole history takes a month, or a day, a week or a year. Then it begins again.
+- **25 ages**, from the ice drawing back to two guesses about the future. It starts with the ice the first time you open Dager, and goes on even while Dager is closed. The whole history takes a month, or a day, a week or a year. Then it begins again. **Restart the history** in Settings takes you back to the ice.
 - **No two runs alike.** Chance decides colours, trees, animals, small things around the house and who comes by.
 - **Traces.** Houses are built up piece by piece, and old hearths, walls and chimneys sink slowly into the grass.
 - **Real weather**, with thunder, and rainbows opposite the sun.
@@ -47,7 +47,7 @@ It follows whatever the PC plays; no microphone is needed.
 2. Choose **Web Page** and enter this address, with your own latitude and longitude:
    `https://jonsolberg.github.io/Dager/?wallpaper&lat=57.7&lon=12`
 
-Light, seasons and weather follow your place. Don't count on it answering sound here.
+Light, seasons and weather follow your place. Don't count on it answering sound here. If the history starts over when you restart the computer, add a start date to the address, such as `&start=2027-01-01`.
 
 ## Other screens
 

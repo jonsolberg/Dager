@@ -106,8 +106,8 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
     <li><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">License: GPL v3 or later</a></li>
   </ul>
   <p>© 2026 Jon Solberg. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Northern lights from <a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener">NOAA</a>.</p>
-  <button id="aboutx" style="width:100%;margin-top:14px;background:#26374a">Close</button>
   <p>Sound is only measured, never recorded or sent. Your special days stay on this device. The place goes to Open-Meteo to get the weather.</p>
+  <button id="aboutx" style="width:100%;margin-top:14px;background:#26374a">Close</button>
 </section>
 <input id="pick" type="file" accept="audio/*" hidden>
 <div id="tip" role="status"><b></b><span></span></div>
@@ -115,7 +115,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 <script>
 {
 'use strict';
-const VERSION = '1.6.2';
+const VERSION = '1.6.3';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
