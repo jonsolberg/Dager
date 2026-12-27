@@ -1,40 +1,42 @@
 # Dager
 
-A living picture for your screen: a lake under the real sun, moon and weather, where people settle and change the land from the last Ice Age to today, and a little beyond. Play music, and the lake ripples to the bass, the reeds sway and the stars twinkle.
+A living picture of a lake and the people who live by it, from the Ice Age to today. The sun, moon, seasons and weather are the real ones. Use it in the browser or as a wallpaper.
 
-![Six of the 25 ages, from melting ice to a guess at the future](docs/ages.webp)
+![Six of the 25 eras, from melting ice to a guess at the future](docs/ages.webp)
 ![Northern lights over the lake](docs/night.webp)
 ![A rainbow after a shower](docs/rainbow.webp)
 
-## Use
+**[Open Dager](https://jonsolberg.github.io/Dager/)** in your browser, on a computer or phone.
 
-**[Open Dager](https://jonsolberg.github.io/Dager/)** in Chrome, Edge or Firefox, on a computer or phone. Or download [`index.html`](index.html) and open it from disk.
+## How it works
 
-- **Watch the history** runs all 25 ages in about six minutes. **Watch a day** runs 24 hours in one.
-- **Tap** something in the picture to see what it is.
-- **Music moves the picture.** Bass makes waves and rings on the water, the middle notes sway the reeds, and the high notes make the stars and water glitter. At night, music from the computer, a file or the built-in tune also brings out northern lights, coloured by its harmony.
-- **To let Dager hear it,** press **Microphone**, **Computer sound**, **Music file** or **Built-in tune**. Sound is only measured, never recorded or sent. Without it, the picture still follows the sun, the weather and the ages.
-- **Computer sound** is for music playing in another tab, such as YouTube or Spotify. The browser calls this sharing your screen, but nothing is shown or sent to anyone. Pick the tab with the music and turn on “Also share audio”. Needs Chrome or Edge.
-- **Settings:** age, pace, place, time and weather, sounds of the place, and birthdays and other special days, when the house gets lanterns and, if you like, fireworks.
+- **History:** 25 eras, from melting ice to a guess at the future. It takes a month, or a day, a week or a year if you prefer. It goes on while Dager is closed, then starts again with new details. **Watch the history** shows it all in six minutes.
+- **Sun and weather:** they follow the real ones. Set your position under **Settings**, or you get the weather in Gothenburg.
+- **Sound:** the picture reacts to sound, such as music. Low notes make waves on the lake, middle notes sway the reeds, and high notes make the stars twinkle.
+- **Special days:** add birthdays and other days under **Settings**, and the house is lit with lanterns. You can add fireworks.
+- **What is that?** Tap things in the picture to read what they are.
 
-## What you see
+The buildings follow finds from western Sweden, but are simplified.
 
-- **25 ages**, from the ice drawing back to two guesses about the future. It starts with the ice the first time you open Dager, and goes on even while Dager is closed. The whole history takes a month, or a day, a week or a year. Then it begins again. **Restart the history** in Settings takes you back to the ice.
-- **No two runs alike.** Chance decides colours, trees, animals, small things around the house and who comes by.
-- **Traces.** Houses are built up piece by piece, and old hearths, walls and chimneys sink slowly into the grass.
-- **Real weather**, with thunder, and rainbows opposite the sun.
-- **Real northern lights**, on dark, clear nights when they are strong enough to be seen from your place. In southern Sweden that is rare. Choose **Northern lights** under **Weather** to see them any night.
+## Let it react to sound
 
-The buildings follow what has been found in western Sweden. Details are simplified, and what stood above ground in the oldest houses is always a reconstruction.
+| Button | It reacts to |
+|---|---|
+| **Microphone** | sound in the room |
+| **Computer sound** | sound from another browser tab, such as YouTube. The browser asks to share your screen, because that is its only way to pass on sound. Choose the tab and turn on “Also share audio”. Needs Chrome or Edge. |
+| **Music file** | a song you open |
+| **Built-in tune** | a simple tune that Dager plays |
+
+Sound is never recorded or sent.
 
 ## Windows wallpaper
 
 1. Install [Lively Wallpaper](https://github.com/rocksdanister/lively) (free).
-2. Download [Dager-Lively.zip](https://jonsolberg.github.io/Dager/Dager-Lively.zip) and drag it into Lively's window. Don't unzip it.
-3. Click Dager in the library to set it as the background.
-4. Open **Customise** on the wallpaper to choose the age and pace, and to set your latitude and longitude, the weather, birthdays and special days, the sounds of the place and the reaction to sound.
+2. Download [Dager-Lively.zip](https://jonsolberg.github.io/Dager/Dager-Lively.zip) and drag it into Lively's window without unzipping it.
+3. Click Dager in the library.
+4. Set your position and other choices under **Customise**.
 
-It moves to whatever the PC plays; no microphone is needed.
+It reacts to all sound the computer plays.
 
 ## Ubuntu wallpaper
 
@@ -48,24 +50,26 @@ It moves to whatever the PC plays; no microphone is needed.
 2. Choose **Web Page** and enter this address, with your own latitude and longitude:
    `https://jonsolberg.github.io/Dager/?wallpaper&lat=57.7&lon=12`
 
-Light, seasons and weather follow your place. Don't count on it moving to music here. If the history starts over when you restart the computer, add a start date to the address, such as `&start=2027-01-01`.
+It may not react to sound there. If the history starts over when you restart the computer, add a start date, such as `&start=2027-01-01`.
 
-## Other screens
+## Address options
 
-Add options to the address for a wall screen or another wallpaper app:
+For wall screens and other wallpaper apps, add options to the address:
 `https://jonsolberg.github.io/Dager/?wallpaper&awake&mic&lat=57.7&lon=12`
 
-- `wallpaper` hides the buttons
-- `awake` keeps the screen on
-- `mic` starts the microphone
-- `lat` and `lon` set the place
-- `weather` is `auto`, `clear`, `cloud`, `rain`, `snow`, `fog`, `showers`, `thunder` or `aurora`
-- `age` is `auto`, `ice`, `tundra`, `forest`, `camp`, `hut`, `farmers`, `late`, `bronze`, `iron`, `hall`, `viking`, `medieval`, `plague`, `croft`, `long`, `red`, `farm`, `own`, `funkis`, `fifties`, `villa`, `nineties`, `today`, `warm` or `quiet`
-- `pace` is `day`, `week`, `month` or `year`
-- `start` is the date the history began, such as `2027-01-01`. Use the same date on several screens to keep them together
-- `seed` is a number, to see the same run again
-- `sounds` turns on the sounds of the place, from `0` to `1`
-- `days` is birthdays and special days, such as `06-12 Mum’s birthday; 12-31 New Year!`, where `!` gives fireworks
+| Option | What it does |
+|---|---|
+| `wallpaper` | hides the buttons |
+| `awake` | keeps the screen on |
+| `mic` | reacts to the microphone |
+| `lat`, `lon` | your position |
+| `weather` | `auto`, `clear`, `cloud`, `rain`, `snow`, `fog`, `showers`, `thunder` or `aurora` |
+| `age` | the era: `auto`, `ice`, `tundra`, `forest`, `camp`, `hut`, `farmers`, `late`, `bronze`, `iron`, `hall`, `viking`, `medieval`, `plague`, `croft`, `long`, `red`, `farm`, `own`, `funkis`, `fifties`, `villa`, `nineties`, `today`, `warm` or `quiet` |
+| `pace` | how long the history takes: `day`, `week`, `month` or `year` |
+| `start` | when the history began, such as `2027-01-01`. Screens with the same date stay together |
+| `seed` | a number that gives the same random details every time |
+| `sounds` | background sounds, from `0` to `1` |
+| `days` | special days, such as `06-12 Mum’s birthday; 12-31 New Year!`, where `!` adds fireworks |
 
 ## Credits
 
