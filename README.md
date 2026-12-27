@@ -1,6 +1,6 @@
 # Dager
 
-A living picture for your screen: a lake under the real sun, moon and weather, where people settle and change the land from the last Ice Age to today, and a little beyond. It also answers music.
+A living picture for your screen: a lake under the real sun, moon and weather, where people settle and change the land from the last Ice Age to today, and a little beyond. Play music, and the lake ripples to the bass, the reeds sway and the stars twinkle.
 
 ![Six of the 25 ages, from melting ice to a guess at the future](docs/ages.webp)
 ![Northern lights over the lake](docs/night.webp)
@@ -12,8 +12,9 @@ A living picture for your screen: a lake under the real sun, moon and weather, w
 
 - **Watch the history** runs all 25 ages in about six minutes. **Watch a day** runs 24 hours in one.
 - **Tap** something in the picture to see what it is.
-- **Sound:** it can listen to the microphone, the computer, a music file or its own tune. Sound is only measured, never recorded or sent.
-- **Computer sound** makes the picture move to music playing in another tab, such as YouTube or Spotify. The browser calls this sharing your screen, but nothing is shown or sent to anyone. Pick the tab with the music and turn on “Also share audio”. Needs Chrome or Edge.
+- **Music moves the picture.** Bass makes waves and rings on the water, the middle notes sway the reeds, and the high notes make the stars and water glitter. At night, music from the computer, a file or the built-in tune also brings out northern lights, coloured by its harmony.
+- **To let Dager hear it,** press **Microphone**, **Computer sound**, **Music file** or **Built-in tune**. Sound is only measured, never recorded or sent. Without it, the picture still follows the sun, the weather and the ages.
+- **Computer sound** is for music playing in another tab, such as YouTube or Spotify. The browser calls this sharing your screen, but nothing is shown or sent to anyone. Pick the tab with the music and turn on “Also share audio”. Needs Chrome or Edge.
 - **Settings:** age, pace, place, time and weather, sounds of the place, and birthdays and other special days, when the house gets lanterns and, if you like, fireworks.
 
 ## What you see
@@ -33,7 +34,7 @@ The buildings follow what has been found in western Sweden. Details are simplifi
 3. Click Dager in the library to set it as the background.
 4. Open **Customise** on the wallpaper to choose the age and pace, and to set your latitude and longitude, the weather, birthdays and special days, the sounds of the place and the reaction to sound.
 
-It follows whatever the PC plays; no microphone is needed.
+It moves to whatever the PC plays; no microphone is needed.
 
 ## Ubuntu wallpaper
 
@@ -47,7 +48,7 @@ It follows whatever the PC plays; no microphone is needed.
 2. Choose **Web Page** and enter this address, with your own latitude and longitude:
    `https://jonsolberg.github.io/Dager/?wallpaper&lat=57.7&lon=12`
 
-Light, seasons and weather follow your place. Don't count on it answering sound here. If the history starts over when you restart the computer, add a start date to the address, such as `&start=2027-01-01`.
+Light, seasons and weather follow your place. Don't count on it moving to music here. If the history starts over when you restart the computer, add a start date to the address, such as `&start=2027-01-01`.
 
 ## Other screens
 

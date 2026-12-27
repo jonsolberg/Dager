@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dager living wallpaper</title>
-<meta name="description" content="A living wallpaper for your screen: a lake where people clear the forest, light a fire and build, from the Ice Age to today, under the real sun, moon and weather. It answers music.">
+<meta name="description" content="A living wallpaper for your screen: a lake where people clear the forest, light a fire and build, from the Ice Age to today, under the real sun, moon and weather. Play music, and the lake ripples to the bass and the stars twinkle.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--ink:#f4f1e8;--panel:rgba(14,20,30,.86)}
@@ -53,10 +53,10 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 <canvas id="c" role="img" aria-label="A lake with people living beside it, lit by the real sun and moon"></canvas>
 <header class="ui"><h1>Dager</h1><p id="age"></p><p id="now"></p><p><button id="aboutbtn" class="link" aria-expanded="false">About</button></p></header>
 <nav class="ui">
-  <button id="mic">Microphone</button>
-  <button id="pc">Computer sound</button>
-  <button id="file">Music file</button>
-  <button id="tune">Built-in tune</button>
+  <button id="mic" title="The picture moves to the music in the room">Microphone</button>
+  <button id="pc" title="The picture moves to music in another tab">Computer sound</button>
+  <button id="file" title="Play a song, and the picture moves to it">Music file</button>
+  <button id="tune" title="Hear a tune, and the picture moves to it">Built-in tune</button>
   <button id="day">Watch a day</button>
   <button id="hist">Watch the history</button>
   <button id="full">Full screen</button>
@@ -91,9 +91,10 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
   <div class="two"><button id="again">Restart the history</button><button id="live">Back to now</button></div>
 </section>
 <dialog id="pcask" aria-labelledby="pch">
-  <h2 id="pch">Let the picture move to your music</h2>
-  <p>Dager can react to music playing in another tab, such as YouTube or Spotify. To hear it, the browser has to call it “sharing your screen”, but nothing is shown or sent to anyone.</p>
-  <p>In the box that opens, pick the tab that plays the music and turn on “Also share audio”. This needs Chrome or Edge. Firefox can’t share sound, so use the microphone there.</p>
+  <h2 id="pch">Let your music move the picture</h2>
+  <p>The bass makes waves and rings on the lake, the reeds sway, and the stars and water glitter to the high notes.<span id="pcnight"> At night, the music brings out northern lights.</span></p>
+  <p id="pchow"></p>
+  <p>The sound is only measured. It’s never recorded or sent.</p>
   <div><button id="pcno">Cancel</button><button id="pcyes">Continue</button></div>
 </dialog>
 <section id="about" class="ui" aria-labelledby="abouth" hidden>
@@ -115,7 +116,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 <script>
 {
 'use strict';
-const VERSION = '1.6.3';
+const VERSION = '1.6.4';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1173,7 +1174,10 @@ if (!wall) {
   let moveT = 0; cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || performance.now() - moveT < 90) return; moveT = performance.now(); cv.style.cursor = under(e) ? 'pointer' : ''; });
 }
 const tog = (k, f) => $(k).onclick = () => snd.on === k ? off() : f();
-tog('mic', useMic); tog('pc', () => $('pcask').showModal()); $('pcno').onclick = () => $('pcask').close(); $('pcyes').onclick = () => { $('pcask').close(); usePc(); }; tog('tune', useTune); tog('file', () => $('pick').click());
+// say what the sound is for before the browser asks for it
+const HOW = { mic: 'To hear the music in the room, or you singing or playing, Dager needs the microphone. Your browser will ask if that’s OK.', pc: 'This is for music playing in another tab, such as YouTube or Spotify. The browser calls it sharing your screen, but nothing is shown to anyone. Pick the tab with the music and turn on “Also share audio”. This needs Chrome or Edge. In Firefox, use the microphone.' };
+let askFor = 'pc'; const ask = k => { askFor = k; $('pchow').textContent = HOW[k]; $('pcnight').hidden = k === 'mic'; $('pcask').showModal(); };
+tog('mic', () => ask('mic')); tog('pc', () => ask('pc')); $('pcno').onclick = () => $('pcask').close(); $('pcyes').onclick = () => { $('pcask').close(); askFor === 'mic' ? useMic() : usePc(); }; tog('tune', useTune); tog('file', () => $('pick').click());
 $('pick').onchange = e => { if (e.target.files[0]) useFile(e.target.files[0]); e.target.value = ''; };
 if (!navigator.mediaDevices?.getDisplayMedia || self !== top || /Android|iPhone|iPad/.test(navigator.userAgent)) $('pc').hidden = true;
 function endHistory() { histRun = null; dirty = true; $('hist').classList.remove('on'); }
