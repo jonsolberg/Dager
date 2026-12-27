@@ -40,6 +40,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 #set a,#about a{color:#ffd98a}
 #msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--panel);padding:10px 16px;border-radius:4px;max-width:calc(100vw - 32px);opacity:0;transition:opacity .5s;pointer-events:none}
 #msg.show{opacity:1}
+#pcask{max-width:min(420px,calc(100vw - 32px));border:0;border-left:3px solid #a8322a;border-radius:4px;background:#14202e;color:inherit;font:inherit;padding:20px 22px}#pcask::backdrop{background:rgba(4,10,18,.55)}#pcask h2{font-size:22px;font-weight:500;margin:0}#pcask p{margin:10px 0 0;line-height:1.45}#pcask div{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}#pcask button{background:#26374a}
 #tip{position:fixed;left:0;top:0;width:max-content;max-width:min(270px,calc(100vw - 24px));background:var(--panel);padding:9px 13px 10px;border-radius:4px;border-left:3px solid #a8322a;opacity:0;transition:opacity .25s;pointer-events:none}#tip.show{opacity:1}#tip b,#tip span{display:block}#tip b{font-weight:500;font-size:17px}#tip span{font-size:15px;color:#c9d2da}
 .dayrow{display:grid;grid-template-columns:62px 82px 1fr 44px;gap:6px;margin-bottom:6px}.dayrow button{padding:0;background:#26374a}.dayrow label{grid-column:1/4;margin:0;display:flex;align-items:center;gap:8px;min-height:32px;font-size:15px}.dayrow input[type=checkbox]{width:20px;min-height:20px;accent-color:#ffd98a}
 @media(max-width:700px),(max-height:500px){nav{gap:6px}button{padding:0 12px}.open nav button:not(#more){display:none}}
@@ -70,7 +71,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
     <div><label for="wx">Weather</label><select id="wx">
       <option value="auto">Real weather</option><option value="clear">Clear</option><option value="cloud">Cloudy</option>
       <option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option>
-      <option value="showers">Sun and showers</option><option value="thunder">Thunder</option></select></div>
+      <option value="showers">Sun and showers</option><option value="thunder">Thunder</option><option value="aurora">Northern lights</option></select></div>
   </div>
   <div class="two">
     <div><label for="lat">Latitude</label><input id="lat" type="number" min="-66" max="70" step="0.1"></div>
@@ -88,6 +89,12 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
   <p id="wxinfo"></p>
   <p>Sound is only measured, never recorded or sent. Your dates stay on this device. The place goes to Open-Meteo to get the weather. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
 </section>
+<dialog id="pcask" aria-labelledby="pch">
+  <h2 id="pch">Computer sound</h2>
+  <p>Your browser will now ask to share your screen. That is the only way it lets a web page hear what the computer plays.</p>
+  <p>Dager uses only the sound. It never looks at, saves or sends the picture. Turn on “Also share audio” in the box that opens.</p>
+  <div><button id="pcno">Cancel</button><button id="pcyes">Continue</button></div>
+</dialog>
 <section id="about" class="ui" aria-labelledby="abouth" hidden>
   <h2 id="abouth">Dager <span id="version"></span></h2>
   <p>A lake where people settle and change the land over 16,500 years, under the real sun, moon and weather.</p>
@@ -106,7 +113,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 <script>
 {
 'use strict';
-const VERSION = '1.5.0';
+const VERSION = '1.5.1';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -166,7 +173,7 @@ async function getWeather() {
   if (Q.has('still')) { wxFirst = dirty = true; stillFrom = frames; }
   info();
 }
-const PRE = { clear: { cloud: .08, wind: 2 }, cloud: { cloud: .85, wind: 4 }, rain: { cloud: .95, rain: .8, wind: 6 }, snow: { cloud: .8, snow: .8, wind: 2, ground: 1 }, fog: { cloud: .5, fog: 1, wind: .6 }, showers: { cloud: .5, rain: .28, wind: 3 }, thunder: { cloud: 1, rain: .7, wind: 7, thunder: 1 } };
+const PRE = { clear: { cloud: .08, wind: 2 }, cloud: { cloud: .85, wind: 4 }, rain: { cloud: .95, rain: .8, wind: 6 }, snow: { cloud: .8, snow: .8, wind: 2, ground: 1 }, fog: { cloud: .5, fog: 1, wind: .6 }, showers: { cloud: .5, rain: .28, wind: 3 }, thunder: { cloud: 1, rain: .7, wind: 7, thunder: 1 }, aurora: { cloud: .04, wind: 1.5 } };
 const histSky = () => { const r = luck('sky' + ((performance.now() - histRun) / 1000 / HIST | 0)); return { cloud: .3, rain: 0, snow: 0, fog: 0, wind: 3, ground: 0, thunder: 0, ...(r < .16 ? PRE.showers : r < .24 ? PRE.thunder : r < .32 ? { cloud: .1 } : r < .42 ? { cloud: .7, wind: 6 } : {}) }; };
 const target = () => histRun ? histSky() : PRE[cfg.wx] ? Object.assign({ cloud: .2, rain: 0, snow: 0, fog: 0, wind: 2, ground: 0, thunder: 0 }, PRE[cfg.wx]) : real;
 
@@ -191,7 +198,7 @@ async function useMic() {
 async function usePc() {
   audio();
   try {
-    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, systemAudio: 'include', audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     if (!s.getAudioTracks().length) { endStream(s)(); say('No sound was shared. Tick “Also share audio” in the box.'); return; }
     s.getAudioTracks()[0].onended = off;
     listen(AC.createMediaStreamSource(s), 'pc', endStream(s));
@@ -980,8 +987,12 @@ async function getSpace() {
 }
 /** How much of the northern lights can be seen from here, 0 to 1. The magnetic latitude decides, not the one on the map. */
 function auroraNow(h) {
-  if (histRun) return luck('aurora' + h.i) < .3 ? .75 : 0; if (space.kp === null || Math.abs(shift) > 6 * 36e5 || dayRun) return 0;
+  if (histRun) return luck('aurora' + h.i) < .3 ? .75 : 0; if (cfg.wx === 'aurora') return .9; if (space.kp === null || Math.abs(shift) > 6 * 36e5 || dayRun) return 0;
   const a = cfg.lat * RAD, p = 80.8 * RAD, m = Math.abs(Math.asin(Math.sin(a) * Math.sin(p) + Math.cos(a) * Math.cos(p) * Math.cos((cfg.lon + 72.8) * RAD)) / RAD), edge = 66.5 - 2 * space.kp; return smooth(edge - 4, edge + 3, m);
+}
+function auroraText(h) { // why they can or can't be seen right now
+  if (space.kp === null) return ' The northern lights can’t be checked right now.'; const a = auroraNow(h);
+  return ` Northern lights: Kp ${Math.round(space.kp * 10) / 10} of 9, ${a < .1 ? 'too weak to be seen from here' : real.cloud > .85 ? 'but it’s cloudy' : 'look up after dark'}.`;
 }
 function rainbow(c, P, S) { // drawn where it really would be: 42 degrees from the point opposite the sun
   const alt = S.sun.alt, k = smooth(.04, .3, wet) * smooth(.88, .6, wx.cloud) * smooth(0, 3, alt) * smooth(43, 38, alt) * (1 - wx.fog); if (k < .02) return;
@@ -1135,7 +1146,7 @@ function info(d = when(), S = sky(d)) {
   $('now').textContent = `${p(d.getHours())}:${p(d.getMinutes())}, ${a > 6 ? 'daylight' : a > -.8 ? 'low sun' : a > -6 ? 'dusk light' : a > -14 ? 'deep twilight' : 'night'}, ${moonTxt}${ours && ours.name ? `. Today: ${ours.name}` : ''}`;
   if (document.activeElement !== $('hour')) $('hour').value = d.getHours() * 60 + d.getMinutes();
   if (document.activeElement !== $('date')) $('date').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  $('wxinfo').textContent = cfg.wx !== 'auto' ? 'Weather is set by hand.' : real.ok ? `Outside now: ${Math.round(real.temp)} °C, wind ${Math.round(real.wind)} m/s, ${Math.round(real.cloud * 100)}% cloud.${space.kp !== null ? ` Northern lights: Kp ${Math.round(space.kp * 10) / 10} of 9${auroraNow(chapter(d)) > .3 ? ', worth looking up' : ''}.` : ''}` : 'The real weather can’t be reached from here, so the sky is a calm one. Pick a weather above to try others.';
+  $('wxinfo').textContent = cfg.wx !== 'auto' ? 'Weather is set by hand.' : real.ok ? `Outside now: ${Math.round(real.temp)} °C, wind ${Math.round(real.wind)} m/s, ${Math.round(real.cloud * 100)}% cloud.${auroraText(chapter(d))}` : 'The real weather can’t be reached from here, so the sky is a calm one. Pick a weather above to try others.';
 }
 function say(t) { $('msg').textContent = t; $('msg').classList.add('show'); clearTimeout(msgT); msgT = setTimeout(() => $('msg').classList.remove('show'), 4500); }
 const wall = Q.has('wallpaper') || 'wallpaper' in document.documentElement.dataset;
@@ -1151,7 +1162,7 @@ if (!wall) {
   let moveT = 0; cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || performance.now() - moveT < 90) return; moveT = performance.now(); cv.style.cursor = under(e) ? 'pointer' : ''; });
 }
 const tog = (k, f) => $(k).onclick = () => snd.on === k ? off() : f();
-tog('mic', useMic); tog('pc', usePc); tog('tune', useTune); tog('file', () => $('pick').click());
+tog('mic', useMic); tog('pc', () => $('pcask').showModal()); $('pcno').onclick = () => $('pcask').close(); $('pcyes').onclick = () => { $('pcask').close(); usePc(); }; tog('tune', useTune); tog('file', () => $('pick').click());
 $('pick').onchange = e => { if (e.target.files[0]) useFile(e.target.files[0]); e.target.value = ''; };
 if (!navigator.mediaDevices?.getDisplayMedia || self !== top || /Android|iPhone|iPad/.test(navigator.userAgent)) $('pc').hidden = true;
 function endHistory() { histRun = null; dirty = true; $('hist').classList.remove('on'); }
@@ -1174,7 +1185,7 @@ function goTo() { const m = +$('hour').value, v = $('date').value.split('-').map
 $('hour').oninput = goTo; $('date').onchange = goTo;
 $('here').onclick = () => { const no = () => say('Your position isn’t available here. Type it in instead.'); if (!navigator.geolocation) return no(); navigator.geolocation.getCurrentPosition(p => { cfg.lat = $('lat').value = Math.round(p.coords.latitude * 10) / 10; cfg.lon = $('lon').value = Math.round(p.coords.longitude * 10) / 10; saveCfg(); dirty = true; getWeather(); say('Place set.'); }, no, { timeout: 20000, maximumAge: 36e5 }); };
 $('live').onclick = () => { shift = 0; dayRun = null; endHistory(); dirty = true; $('day').classList.remove('on'); info(); };
-$('wx').value = PRE[cfg.wx] ? cfg.wx : 'auto'; $('wx').onchange = e => { cfg.wx = e.target.value; saveCfg(); dirty = true; info(); };
+$('wx').value = PRE[cfg.wx] ? cfg.wx : 'auto'; $('wx').onchange = e => { cfg.wx = e.target.value; saveCfg(); dirty = true; info(); if (cfg.wx === 'aurora' && sky(when()).sun.alt > -7) say('Northern lights only show after dark. Drag Time of day to the evening.'); };
 for (const k of ['lat', 'lon']) { $(k).value = cfg[k]; $(k).onchange = e => { const v = clamp(+e.target.value, +e.target.min, +e.target.max); if (e.target.value === '') return; cfg[k] = e.target.value = v; saveCfg(); dirty = true; getWeather(); }; }
 $('sens').value = cfg.sens; $('sens').oninput = e => { cfg.sens = +e.target.value; saveCfg(); };
 let wxLater;
@@ -1183,7 +1194,7 @@ window.livelyPropertyListener = (name, v) => {
   else if (name === 'sens') $('sens').value = cfg.sens = clamp(+v / 100, 0, 2);
   else if (name === 'place') { placeWant = clamp(+v / 100); setPlace(placeWant); }
   else if (name === 'days') cfg.days = String(v);
-  else if (name === 'weather') $('wx').value = cfg.wx = ['auto', 'clear', 'cloud', 'rain', 'snow', 'fog', 'showers', 'thunder'][+v] || 'auto';
+  else if (name === 'weather') $('wx').value = cfg.wx = ['auto', 'clear', 'cloud', 'rain', 'snow', 'fog', 'showers', 'thunder', 'aurora'][+v] || 'auto';
   else if (name === 'age') { cfg.age = v > 0 && AGES[v - 1] ? AGES[v - 1].id : 'auto'; showAge(); }
   else if (name === 'pace') { cfg.pace = PACES[+v] || 'month'; showAge(); }
   else return;
