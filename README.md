@@ -18,7 +18,7 @@ A living picture for your screen: a lake under the real sun, moon and weather, w
 
 ## What you see
 
-- **25 ages**, from the ice drawing back to two guesses about the future. The whole history takes a month, or a day, a week or a year.
+- **25 ages**, from the ice drawing back to two guesses about the future. It starts with the ice the first time you open Dager, and goes on even while Dager is closed. The whole history takes a month, or a day, a week or a year. Then it begins again.
 - **No two runs alike.** Chance decides colours, trees, animals, small things around the house and who comes by.
 - **Traces.** Houses are built up piece by piece, and old hearths, walls and chimneys sink slowly into the grass.
 - **Real weather**, with thunder, and rainbows opposite the sun.
@@ -61,6 +61,7 @@ Add options to the address for a wall screen or another wallpaper app:
 - `weather` is `auto`, `clear`, `cloud`, `rain`, `snow`, `fog`, `showers`, `thunder` or `aurora`
 - `age` is `auto`, `ice`, `tundra`, `forest`, `camp`, `hut`, `farmers`, `late`, `bronze`, `iron`, `hall`, `viking`, `medieval`, `plague`, `croft`, `long`, `red`, `farm`, `own`, `funkis`, `fifties`, `villa`, `nineties`, `today`, `warm` or `quiet`
 - `pace` is `day`, `week`, `month` or `year`
+- `start` is the date the history began, such as `2027-01-01`. Use the same date on several screens to keep them together
 - `seed` is a number, to see the same run again
 - `sounds` turns on the sounds of the place, from `0` to `1`
 - `days` is birthdays and special days, such as `06-12 Mum’s birthday; 12-31 New Year!`, where `!` gives fireworks

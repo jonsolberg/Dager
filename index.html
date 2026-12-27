@@ -44,7 +44,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 #tip{position:fixed;left:0;top:0;width:max-content;max-width:min(270px,calc(100vw - 24px));background:var(--panel);padding:9px 13px 10px;border-radius:4px;border-left:3px solid #a8322a;opacity:0;transition:opacity .25s;pointer-events:none}#tip.show{opacity:1}#tip b,#tip span{display:block}#tip b{font-weight:500;font-size:17px}#tip span{font-size:15px;color:#c9d2da}
 .dayrow{display:grid;grid-template-columns:62px 82px 1fr 44px;gap:6px;margin-bottom:6px}.dayrow button{padding:0;background:#26374a}.dayrow label{grid-column:1/4;margin:0;display:flex;align-items:center;gap:8px;min-height:32px;font-size:15px}.dayrow input[type=checkbox]{width:20px;min-height:20px;accent-color:#ffd98a}
 #set{width:min(380px,calc(100vw - 24px));padding:12px 16px 14px}#set .two{margin-top:8px}#set .two:first-child{margin-top:0}#set label{margin:0 0 3px;font-size:15px}#set p{margin:6px 0 0;line-height:1.35}#set button{background:#26374a;padding:0 8px}
-#set .three{grid-template-columns:1fr 1fr 1.6fr;align-items:end}#set .slide{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:10px;margin-top:6px}#set .slide label{margin:0;min-width:140px}#set .two:first-child{grid-template-columns:1.25fr 1fr}#set .dayrow{margin-bottom:2px}#set .dayrow button{min-height:0}#set #dayslab{margin:10px 0 0}#set #dayshelp{margin:0 0 6px}#set .dayrow label{margin:0;min-height:28px}
+#set .three{grid-template-columns:1fr 1fr 1.6fr;align-items:end}#set .slide{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:10px;margin-top:6px}#set .slide label{margin:0;min-width:140px}#set .two:first-child{grid-template-columns:1.25fr 1fr}#set .dayrow{margin-bottom:2px}#set .dayrow button{min-height:0}#set .dayhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}#set #dayslab{margin:0}#set #dayshelp{margin:0 0 6px}#set .dayrow label{margin:0;min-height:28px}
 @media(pointer:fine){#set input,#set select,#set button{min-height:34px}#set input[type=range]{min-height:26px}#set input[type=checkbox]{min-height:20px}}
 @media(max-width:700px),(max-height:500px){nav{gap:6px}button{padding:0 12px}.open nav button:not(#more){display:none}}
 </style>
@@ -84,10 +84,10 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
   </div>
   <div class="slide"><label for="sens">Reaction to music</label><input id="sens" type="range" min="0" max="2" step="0.05"></div>
   <div class="slide"><label for="place">Sounds of the place</label><input id="place" type="range" min="0" max="1" step="0.05" value="0"></div>
-  <label id="dayslab">Birthdays and special days</label>
+  <div class="dayhead"><label id="dayslab">Birthdays and special days</label><button id="addday">Add a day</button></div>
   <p id="dayshelp">Party lanterns on the house, every year.</p>
   <div id="days" role="group" aria-labelledby="dayslab"></div>
-  <div class="two"><button id="addday">Add a day</button><button id="live">Back to now</button></div>
+  <div class="two"><button id="again">Restart the history</button><button id="live">Back to now</button></div>
 </section>
 <dialog id="pcask" aria-labelledby="pch">
   <h2 id="pch">Let the picture move to your music</h2>
@@ -114,7 +114,7 @@ input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 <script>
 {
 'use strict';
-const VERSION = '1.5.5';
+const VERSION = '1.6.0';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -375,15 +375,22 @@ const AT = Object.fromEntries(AGES.map((a, i) => [a.id, i]));
 const GONE = new Set(['goal', 'trampoline', 'grill', 'gnome', 'jet', 'speed', 'cat', 'privy']), until = q => q[2] === 'today' && !GONE.has(q[0]) ? AGES.length - 1 : AT[q[2]]; // most of what we have today will probably be there later too
 const PACES = ['day', 'week', 'month', 'year'], HIST = 15; // seconds for each age when you watch the whole history
 let histRun = null;
-/** Which age it is, and how far into it (0 to 1). It follows the calendar, so every screen shows the same moment. */
+const PACE_MS = { day: 864e5, week: 7 * 864e5, month: 30 * 864e5, year: 365 * 864e5 };
+/** The run through the ages: when it began, its dice and its pace. Kept on the device, so it goes on while Dager is closed. */
+let RUN = store('run'); const Q_START = Date.parse(Q.get('start') || ''), saveRun = () => { if (isNaN(Q_START)) store('run', RUN); };
+function startRun(t = Date.now(), seed = 1 + Math.random() * 1e9 | 0) { RUN = { t, seed, pace: PACE_MS[cfg.pace] ? cfg.pace : 'month' }; saveRun(); }
+if (!isNaN(Q_START)) startRun(Q_START, Q_START / 6e4 | 0); else if (!RUN || !(RUN.t > 0) || !PACE_MS[RUN.pace]) startRun();
+/** How many times through the ages since the start. A new pace keeps the place in the history. */
+function rounds(d) {
+  if (PACE_MS[cfg.pace] && cfg.pace !== RUN.pace) { const x = Math.max(0, (Date.now() - RUN.t) / PACE_MS[RUN.pace]); RUN = { t: Date.now() - x % 1 * PACE_MS[cfg.pace], seed: RUN.seed + Math.floor(x), pace: cfg.pace }; saveRun(); }
+  return Math.max(0, (d - RUN.t) / PACE_MS[RUN.pace]);
+}
+/** Which age it is, and how far into it (0 to 1). */
 function chapter(d) {
   const N = AGES.length; let x;
   if (histRun) x = (performance.now() - histRun) / 1000 / HIST;
   else if (cfg.age !== 'auto' && AGES.some(a => a.id === cfg.age)) return { i: AGES.findIndex(a => a.id === cfg.age), s: .85 };
-  else {
-    const f = (d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 1440, y = d.getFullYear(), m = d.getMonth();
-    x = N * (cfg.pace === 'day' ? f : cfg.pace === 'week' ? ((d.getDay() + 6) % 7 + f) / 7 : cfg.pace === 'year' ? (d - new Date(y, 0, 1)) / (new Date(y + 1, 0, 1) - new Date(y, 0, 1)) : (d.getDate() - 1 + f) / new Date(y, m + 1, 0).getDate());
-  }
+  else x = N * (rounds(d) % 1);
   x = clamp(x, 0, N - .0001); return { i: x | 0, s: x % 1 };
 }
 const yearOf = h => mix(AGES[h.i].y[0], AGES[h.i].y[1], h.s);
@@ -424,9 +431,9 @@ let SEED = 1; const Q_SEED = new URLSearchParams(location.search).get('seed');
 const luck = key => { let x = SEED | 0; const s = String(key); for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); x ^= x >>> 13; x = Math.imul(x, 0x5bd1e995); x ^= x >>> 15; x = Math.imul(x, 0x27d4eb2f); x ^= x >>> 14; return (x >>> 0) / 4294967296; };
 const pick = (key, list) => list[luck(key) * list.length | 0], tint = (key, col, by = .16) => { const v = 1 - by / 2 + luck(key) * by; return col.map((q, n) => clamp(q * v * (1 + (luck(key + n) - .5) * by * .6), 0, 255)); };
 let histSeed = 0;
-function seedOf(d) { // every screen rolls the same dice, because the calendar is the die
-  if (Q_SEED) return +Q_SEED || 1; if (histRun) return histSeed; const y = d.getFullYear(), day = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5);
-  return cfg.age !== 'auto' || cfg.pace === 'day' ? 7e6 + day : cfg.pace === 'week' ? 5e6 + Math.floor((day + 3) / 7) : cfg.pace === 'year' ? 3e6 + y : y * 12 + d.getMonth();
+function seedOf(d) { // one roll of the dice for each run
+  if (Q_SEED) return +Q_SEED || 1; if (histRun) return histSeed;
+  return cfg.age !== 'auto' ? 7e6 + Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5) : RUN.seed + Math.floor(rounds(d));
 }
 // ---------------------------------------------------------------- what am I looking at? one line about each thing
 const WORDS = {
@@ -1187,6 +1194,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') panel('set', false); 
 function goTo() { const m = +$('hour').value, v = $('date').value.split('-').map(Number); if (v.length < 3 || !v[0]) return; dayRun = null; endHistory(); $('day').classList.remove('on'); shift = new Date(v[0], v[1] - 1, v[2], m / 60 | 0, m % 60) - Date.now(); dirty = true; }
 $('hour').oninput = goTo; $('date').onchange = goTo;
 $('here').onclick = () => { const no = () => say('Your position isn’t available here. Type it in instead.'); if (!navigator.geolocation) return no(); navigator.geolocation.getCurrentPosition(p => { cfg.lat = $('lat').value = Math.round(p.coords.latitude * 10) / 10; cfg.lon = $('lon').value = Math.round(p.coords.longitude * 10) / 10; saveCfg(); dirty = true; getWeather(); say('Place set.'); }, no, { timeout: 20000, maximumAge: 36e5 }); };
+let sure = 0; $('again').onclick = () => { const b = $('again'), back = () => { clearTimeout(sure); sure = 0; b.textContent = 'Restart the history'; }; if (!sure) { b.textContent = 'Sure? Press again'; sure = setTimeout(back, 4000); return; } back(); cfg.age = 'auto'; saveCfg(); shift = 0; dayRun = null; $('day').classList.remove('on'); endHistory(); startRun(); showAge(); info(); say('The history begins again, with the ice.'); };
 $('live').onclick = () => { shift = 0; dayRun = null; endHistory(); dirty = true; $('day').classList.remove('on'); info(); };
 $('wx').value = PRE[cfg.wx] ? cfg.wx : 'auto'; $('wx').onchange = e => { cfg.wx = e.target.value; saveCfg(); dirty = true; info(); if (cfg.wx === 'aurora' && sky(when()).sun.alt > -7) say('Northern lights only show after dark. Drag Time of day to the evening.'); };
 for (const k of ['lat', 'lon']) { $(k).value = cfg[k]; $(k).onchange = e => { const v = clamp(+e.target.value, +e.target.min, +e.target.max); if (e.target.value === '') return; cfg[k] = e.target.value = v; saveCfg(); dirty = true; getWeather(); }; }
