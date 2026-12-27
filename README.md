@@ -31,7 +31,7 @@ The buildings follow what has been found in western Sweden. Details are simplifi
 1. Install [Lively Wallpaper](https://github.com/rocksdanister/lively) (free).
 2. Download [Dager-Lively.zip](https://jonsolberg.github.io/Dager/Dager-Lively.zip) and drag it into Lively's window. Don't unzip it.
 3. Click Dager in the library to set it as the background.
-4. Open **Customise** on the wallpaper to choose the age and pace, and to set your latitude and longitude, the weather, birthdays and special days, the sounds of the place and how strongly it answers sound.
+4. Open **Customise** on the wallpaper to choose the age and pace, and to set your latitude and longitude, the weather, birthdays and special days, the sounds of the place and the reaction to sound.
 
 It follows whatever the PC plays; no microphone is needed.
 
