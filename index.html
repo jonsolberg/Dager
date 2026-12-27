@@ -27,14 +27,14 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-rad
 button:hover{background:#26374a}
 button.on{background:#a8322a}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
-#set,#about{position:fixed;right:max(12px,2vw);bottom:78px;width:min(350px,calc(100vw - 24px));max-height:calc(100% - 100px);overflow:auto;background:var(--panel);padding:16px 18px 18px;border-radius:4px}
+#set,#about{position:fixed;right:max(12px,2vw);bottom:78px;width:min(350px,calc(100vw - 24px));max-height:calc(100% - 100px);overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#4a5c70 transparent;background:var(--panel);padding:16px 18px 18px;border-radius:4px}
 #set[hidden],#about[hidden]{display:none}
 .link{background:none;padding:0 12px 0 0;text-decoration:underline;text-underline-offset:3px;text-shadow:inherit}.link:hover{background:none;color:#ffd98a}
 #about h2{font-size:22px;font-weight:500;line-height:1.2;margin:0}#about ul{list-style:none;margin:8px 0 0;padding:0}#about li a{display:inline-flex;align-items:center;min-height:44px}
 label{display:block;margin:12px 0 4px}
 label:first-child{margin-top:0}
 input,select{font:inherit;width:100%;min-height:44px;color:var(--ink);background:#1d2a3a;border:0;border-radius:3px;padding:0 10px}
-input[type=range]{padding:0;background:none;accent-color:#ffd98a}
+input[type=range]{margin:0;padding:0;background:none;accent-color:#ffd98a}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #set p,#about p{font-size:14px;margin:12px 0 0;color:#c9d2da}
 #set a,#about a{color:#ffd98a}
@@ -43,6 +43,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 #pcask{max-width:min(420px,calc(100vw - 32px));border:0;border-left:3px solid #a8322a;border-radius:4px;background:#14202e;color:inherit;font:inherit;padding:20px 22px}#pcask::backdrop{background:rgba(4,10,18,.55)}#pcask h2{font-size:22px;font-weight:500;margin:0}#pcask p{margin:10px 0 0;line-height:1.45}#pcask div{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}#pcask button{background:#26374a}
 #tip{position:fixed;left:0;top:0;width:max-content;max-width:min(270px,calc(100vw - 24px));background:var(--panel);padding:9px 13px 10px;border-radius:4px;border-left:3px solid #a8322a;opacity:0;transition:opacity .25s;pointer-events:none}#tip.show{opacity:1}#tip b,#tip span{display:block}#tip b{font-weight:500;font-size:17px}#tip span{font-size:15px;color:#c9d2da}
 .dayrow{display:grid;grid-template-columns:62px 82px 1fr 44px;gap:6px;margin-bottom:6px}.dayrow button{padding:0;background:#26374a}.dayrow label{grid-column:1/4;margin:0;display:flex;align-items:center;gap:8px;min-height:32px;font-size:15px}.dayrow input[type=checkbox]{width:20px;min-height:20px;accent-color:#ffd98a}
+@media(pointer:fine){#set label{margin-top:8px}#set label:first-child{margin-top:0}#set .dayrow label{margin:0}#set input,#set select,#set button{min-height:34px}#set input[type=range]{min-height:24px}#set .dayrow input[type=checkbox]{min-height:20px}#set .two{margin-top:8px}#set p{margin-top:8px}}
 @media(max-width:700px),(max-height:500px){nav{gap:6px}button{padding:0 12px}.open nav button:not(#more){display:none}}
 </style>
 </head>
@@ -73,6 +74,8 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
       <option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option>
       <option value="showers">Sun and showers</option><option value="thunder">Thunder</option><option value="aurora">Northern lights</option></select></div>
   </div>
+  <p id="wxinfo"></p>
+  <p id="kpinfo"></p>
   <div class="two">
     <div><label for="lat">Latitude</label><input id="lat" type="number" min="-66" max="70" step="0.1"></div>
     <div><label for="lon">Longitude</label><input id="lon" type="number" min="-180" max="180" step="0.1"></div>
@@ -85,8 +88,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
   <label id="dayslab">Your own dates</label>
   <div id="days" role="group" aria-labelledby="dayslab"></div>
   <button id="addday" style="width:100%;margin-top:6px;background:#26374a">Add a date</button>
-  <button id="live" style="width:100%;margin-top:14px;background:#26374a">Back to now</button>
-  <p id="wxinfo"></p>
+  <button id="live" style="width:100%;margin-top:8px;background:#26374a">Back to now</button>
   <p>Sound is only measured, never recorded or sent. Your dates stay on this device. The place goes to Open-Meteo to get the weather. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
 </section>
 <dialog id="pcask" aria-labelledby="pch">
@@ -113,7 +115,7 @@ input[type=range]{padding:0;background:none;accent-color:#ffd98a}
 <script>
 {
 'use strict';
-const VERSION = '1.5.1';
+const VERSION = '1.5.2';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const Q = new URLSearchParams(location.search), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -991,8 +993,9 @@ function auroraNow(h) {
   const a = cfg.lat * RAD, p = 80.8 * RAD, m = Math.abs(Math.asin(Math.sin(a) * Math.sin(p) + Math.cos(a) * Math.cos(p) * Math.cos((cfg.lon + 72.8) * RAD)) / RAD), edge = 66.5 - 2 * space.kp; return smooth(edge - 4, edge + 3, m);
 }
 function auroraText(h) { // why they can or can't be seen right now
-  if (space.kp === null) return ' The northern lights can’t be checked right now.'; const a = auroraNow(h);
-  return ` Northern lights: Kp ${Math.round(space.kp * 10) / 10} of 9, ${a < .1 ? 'too weak to be seen from here' : real.cloud > .85 ? 'but it’s cloudy' : 'look up after dark'}.`;
+  if (space.kp === null) return 'The northern lights can’t be checked right now.'; const a = auroraNow(h), kp = `Kp ${Math.round(space.kp * 10) / 10} of 9`;
+  if (cfg.wx === 'aurora') return `Northern lights are set by hand. The real reading is ${kp}.`;
+  return `Northern lights: ${kp}, ${a < .1 ? 'too weak to be seen from here' : real.cloud > .85 ? 'but it’s cloudy' : 'look up after dark'}.`;
 }
 function rainbow(c, P, S) { // drawn where it really would be: 42 degrees from the point opposite the sun
   const alt = S.sun.alt, k = smooth(.04, .3, wet) * smooth(.88, .6, wx.cloud) * smooth(0, 3, alt) * smooth(43, 38, alt) * (1 - wx.fog); if (k < .02) return;
@@ -1006,12 +1009,12 @@ function lightning(c, P, dt) { // one soft flash at a time, never quicker than e
 }
 // ---------------------------------------------------------------- sounds of the place, made here as they are needed. Off until someone turns them up
 let place = 0, bed = null, airT = 2, airLevel = 0, bellHour = -1, airSeen = new Set();
-const canSound = () => place > 0 && !document.hidden && !paused;
+const canSound = () => place > 0 && !document.hidden && !paused, loudness = () => canSound() ? Math.pow(place, 1.3) * 4 : 0;
 function airOpen() { // water, wind, leaves and rain are one long noise through four filters
   audio(); if (bed) return; const n = AC.sampleRate * 6, buf = AC.createBuffer(1, n, AC.sampleRate), v = buf.getChannelData(0); for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1;
   const out = AC.createGain(), lim = AC.createDynamicsCompressor(), far = AC.createGain(), dl = AC.createDelay(1), fb = AC.createGain(), lp = AC.createBiquadFilter(); out.gain.value = 0; lim.threshold.value = -14; lim.ratio.value = 6;
   far.gain.value = .3; dl.delayTime.value = .27; fb.gain.value = .34; lp.type = 'lowpass'; lp.frequency.value = 1300; far.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(out); out.connect(lim); lim.connect(AC.destination); // the echo from the other shore
-  bed = { out, far, buf, k: {} }; for (const [k, type, f, q] of [['water', 'lowpass', 430, .5], ['wind', 'bandpass', 340, .8], ['leaves', 'bandpass', 3300, .5], ['rain', 'highpass', 2300, .3]]) { const s = AC.createBufferSource(), b = AC.createBiquadFilter(), a = AC.createGain(); s.buffer = buf; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = 0; s.connect(b); b.connect(a); a.connect(out); s.start(0, Math.random() * 5); bed.k[k] = a; }
+  bed = { out, far, buf, k: {} }; for (const [k, type, f, q] of [['water', 'lowpass', 900, .5], ['wind', 'bandpass', 340, .8], ['leaves', 'bandpass', 3300, .5], ['rain', 'highpass', 2300, .3]]) { const s = AC.createBufferSource(), b = AC.createBiquadFilter(), a = AC.createGain(); s.buffer = buf; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = 0; s.connect(b); b.connect(a); a.connect(out); s.start(0, Math.random() * 5); bed.k[k] = a; }
 }
 const voice = (t, len, v, up = .02) => { const a = AC.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + Math.min(up, len / 2)); a.gain.exponentialRampToValueAtTime(.0004, t + len); a.connect(bed.out); a.connect(bed.far); return a; };
 const note = (t, len, v, type, f, o = {}) => { const s = AC.createOscillator(); let a = voice(t, len, v, o.up); s.type = type; s.frequency.setValueAtTime(f[0], t); f.slice(1).forEach((q, i) => s.frequency.linearRampToValueAtTime(q, t + len * (i + 1) / (f.length - 1))); if (o.lp) { const b = AC.createBiquadFilter(); b.type = o.bp ? 'bandpass' : 'lowpass'; b.frequency.value = o.lp; b.Q.value = o.bp || .5; b.connect(a); a = b; } s.connect(a); s.start(t); s.stop(t + len + .05); };
@@ -1057,8 +1060,8 @@ function airEvent(id, loud = 1, wait = 0) {
 }
 const CALLS = { wolves: 'howl', wolf: 'howl', geese: 'honk', cranes: 'crane', owl: 'owl', rider: 'hoof', wagon: 'hoof', army: 'drum', moped: 'motor', tractor: 'motor', speed: 'motor', steamer: 'whistle', biplane: 'propeller', airship: 'propeller', foil: 'hum', drone: 'hum', skyship: 'hum', mower: 'hum', pike: 'splash', otter: 'splash', beaver: 'splash' };
 function airTick(dt, P, d, alt, h) {
-  if (!bed) return; if ((airLevel -= dt) < 0) { airLevel = .3; const t = AC.currentTime, m = season(d), set = (k, v) => bed.k[k].gain.setTargetAtTime(v, t, .8), gust = .75 + .25 * Math.sin(T * .31) * Math.sin(T * .13 + 1); bed.out.gain.setTargetAtTime(canSound() ? place * place * 1.6 : 0, t, .5);
-    set('water', (.075 + clamp(wx.wind / 14) * .09) * (.7 + .3 * Math.sin(T * 1.25)) * (1 - wx.ground * .5)); set('wind', clamp((wx.wind - 1.5) / 13) * .3 * gust); set('leaves', leaf(m) && AGES[h.i].trees > .1 ? clamp(wx.wind / 12) * .045 * gust : 0); set('rain', wx.rain * .11); }
+  if (!bed) return; if ((airLevel -= dt) < 0) { airLevel = .3; const t = AC.currentTime, m = season(d), set = (k, v) => bed.k[k].gain.setTargetAtTime(v, t, .8), gust = .75 + .25 * Math.sin(T * .31) * Math.sin(T * .13 + 1); bed.out.gain.setTargetAtTime(loudness(), t, .5);
+    set('water', (.12 + clamp(wx.wind / 14) * .09) * (.7 + .3 * Math.sin(T * 1.25)) * (1 - wx.ground * .5)); set('wind', clamp((wx.wind - 1.5) / 13) * .3 * gust); set('leaves', leaf(m) && AGES[h.i].trees > .1 ? clamp(wx.wind / 12) * .045 * gust : 0); set('rain', wx.rain * .11); }
   if (!canSound()) return; for (const o of visitors) { const id = CALLS[o.v[0]]; if (id && !airSeen.has(o) && (o.k > .22 || o.t > 6)) { airSeen.add(o); airEvent(id, .8); } } if (airSeen.size > 40) airSeen.clear();
   if (h.i >= AT.medieval && !histRun && !dayRun && d.getMinutes() === 0 && bellHour !== d.getHours() && d.getHours() > 7 && d.getHours() < 22) { bellHour = d.getHours(); times((bellHour + 11) % 12 + 1, i => airEvent('bell', .55, i * 2)); }
   if ((airT -= dt * (histRun ? 1.8 : 1)) > 0) return; airT = R1(2.5, 9);
@@ -1082,7 +1085,7 @@ window.dager = {
   /** Sends for a visitor by name, such as 'moose' or 'longship'. */
   visit(id) { const d = when(); invite(id, { day: 1 }, d, chapter(d), 30); },
   /** Stops and starts the drawing, for a wallpaper nobody sees. */
-  pause(p) { paused = !!p; if (bed) bed.out.gain.setTargetAtTime(canSound() ? place * place * 1.6 : 0, AC.currentTime, .15); if (!p) { last = performance.now(); dirty = true; if (!real.ok || Date.now() - wxTime > 15 * 60000) getWeather(); } },
+  pause(p) { paused = !!p; if (bed) bed.out.gain.setTargetAtTime(loudness(), AC.currentTime, .15); if (!p) { last = performance.now(); dirty = true; if (!real.ok || Date.now() - wxTime > 15 * 60000) getWeather(); } },
   /** With ?still: true once the weather is in the picture, so it can be photographed. */
   ready: () => stillFrom >= 0 && frames > stillFrom + 4,
   /** Takes over settings: { lat, lon, sens, wx, age, pace, days }. */
@@ -1146,7 +1149,8 @@ function info(d = when(), S = sky(d)) {
   $('now').textContent = `${p(d.getHours())}:${p(d.getMinutes())}, ${a > 6 ? 'daylight' : a > -.8 ? 'low sun' : a > -6 ? 'dusk light' : a > -14 ? 'deep twilight' : 'night'}, ${moonTxt}${ours && ours.name ? `. Today: ${ours.name}` : ''}`;
   if (document.activeElement !== $('hour')) $('hour').value = d.getHours() * 60 + d.getMinutes();
   if (document.activeElement !== $('date')) $('date').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  $('wxinfo').textContent = cfg.wx !== 'auto' ? 'Weather is set by hand.' : real.ok ? `Outside now: ${Math.round(real.temp)} °C, wind ${Math.round(real.wind)} m/s, ${Math.round(real.cloud * 100)}% cloud.${auroraText(chapter(d))}` : 'The real weather can’t be reached from here, so the sky is a calm one. Pick a weather above to try others.';
+  $('kpinfo').textContent = auroraText(chapter(d));
+  $('wxinfo').textContent = cfg.wx !== 'auto' ? 'Weather is set by hand.' : real.ok ? `Outside now: ${Math.round(real.temp)} °C, wind ${Math.round(real.wind)} m/s, ${Math.round(real.cloud * 100)}% cloud.` : 'The real weather can’t be reached from here, so the sky is a calm one. Pick a weather above to try others.';
 }
 function say(t) { $('msg').textContent = t; $('msg').classList.add('show'); clearTimeout(msgT); msgT = setTimeout(() => $('msg').classList.remove('show'), 4500); }
 const wall = Q.has('wallpaper') || 'wallpaper' in document.documentElement.dataset;
@@ -1204,14 +1208,14 @@ window.livelyPropertyListener = (name, v) => {
 let placeWant = Q.has('sounds') ? clamp(+Q.get('sounds') || .5) : wall ? 0 : +store('place') || 0; $('place').value = placeWant;
 $('place').oninput = e => { placeWant = +e.target.value; store('place', placeWant); setPlace(placeWant); };
 if (placeWant > 0) { if (wall) setPlace(placeWant); else for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (!bed) setPlace(placeWant); }, { once: true }); }
-document.addEventListener('visibilitychange', () => { if (bed) bed.out.gain.setTargetAtTime(canSound() ? place * place * 1.6 : 0, AC.currentTime, .15); });
+document.addEventListener('visibilitychange', () => { if (bed) bed.out.gain.setTargetAtTime(loudness(), AC.currentTime, .15); });
 // your own dates
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], MLEN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; let dayList = readDays(cfg.days);
 const keepDays = () => { cfg.days = writeDays(dayList); saveCfg(); dirty = true; };
 function showDays() {
   const box = $('days'); box.textContent = ''; dayList.forEach((q, n) => {
     const row = document.createElement('div'), el = (tag, o) => Object.assign(document.createElement(tag), o); row.className = 'dayrow';
-    const day = el('input', { type: 'number', min: 1, max: 31, value: q.d, ariaLabel: 'Day' }), mon = el('select', { ariaLabel: 'Month' }), name = el('input', { type: 'text', maxLength: 40, value: q.name, placeholder: 'Name', ariaLabel: 'Name' }), x = el('button', { textContent: '×', ariaLabel: 'Remove this date' }), lab = el('label', {}), boom = el('input', { type: 'checkbox', checked: q.boom });
+    const day = el('input', { type: 'number', min: 1, max: 31, value: q.d, ariaLabel: 'Day' }), mon = el('select', { ariaLabel: 'Month' }), name = el('input', { type: 'text', maxLength: 40, value: q.name, placeholder: 'e.g. Anna', title: 'Whose day or what day it is, such as a birthday. It is shown under the clock.', ariaLabel: 'Whose day or what day it is' }), x = el('button', { textContent: '×', ariaLabel: 'Remove this date' }), lab = el('label', {}), boom = el('input', { type: 'checkbox', checked: q.boom });
     MONTHS.forEach((m, i) => mon.add(new Option(m, i + 1))); mon.value = q.m; lab.append(boom, 'Fireworks after dark'); const put = () => { q.m = +mon.value; q.d = clamp(Math.round(+day.value) || 1, 1, MLEN[q.m - 1]); day.value = q.d; q.name = name.value; q.boom = boom.checked; keepDays(); }; for (const e of [day, mon, name, boom]) e.onchange = put; x.onclick = () => { dayList.splice(n, 1); keepDays(); showDays(); }; row.append(day, mon, name, x, lab); box.append(row); });
 }
 $('addday').onclick = () => { const d = when(); dayList.push({ m: d.getMonth() + 1, d: d.getDate(), name: '', boom: false }); keepDays(); showDays(); $('days').lastChild.querySelector('input').focus(); }; showDays();
